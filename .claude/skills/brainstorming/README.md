@@ -99,25 +99,27 @@ Key trade-offs:
 
 **Provisional design decision, not a validated result.** Start with two planners, two fresh comparative challengers, one adversarial round per plan, lead synthesis, and one final adversarial review/revision round. Retain the common-challenger variant as a possible Quick mode, not a requirement to implement both modes immediately. Option B is a useful experimental control for measuring the value of exposing the reviewer to the competing plan.
 
+**Mandatory cross-model review invariant for Standard:** the two planners must use different configured model families, and all three challengers must use a model family different from the author of the artifact they review. A fresh context alone is not sufficient. Challenger A uses Planner B's family; Challenger B uses Planner A's family; the final challenger uses a family different from the synthesizing orchestrator. Each author revises their own artifact using the same model family that produced it. Validate these assignments before dispatch.
+
 ```mermaid
 flowchart TD
-    T[Task and shared requirements] --> PA[Planner A: independent plan]
-    T --> PB[Planner B: independent plan]
-    PA --> CA[Fresh Challenger: focus on plan A]
-    PB --> CB[Fresh Challenger: focus on plan B]
+    T[Task and shared requirements] --> PA[Planner A: model family A, independent plan]
+    T --> PB[Planner B: model family B, independent plan]
+    PA --> CA[Fresh Challenger A: model family B, focus on plan A]
+    PB --> CB[Fresh Challenger B: model family A, focus on plan B]
     PA -. competing plan .-> CB
     PB -. competing plan .-> CA
     CA --> RA[Planner A: revise own plan]
     CB --> RB[Planner B: revise own plan]
     RA --> S[Lead: evidence-guided synthesis]
     RB --> S
-    S --> F[Fresh final challenger: other model family]
+    S --> F[Fresh final challenger: different family from lead]
     F --> R[Lead: final revision and decision]
 ```
 
 1. **Frame the task.** Define the objective, requirements, non-goals, constraints, repository context, acceptance criteria, risk level and budget. Challenge unclear objectives before delegation.
 2. **Independent planning.** Run two complete planning missions in parallel, in separate contexts, with no visibility into each other's initial conclusions. Each produces a self-contained implementation plan, assumptions, alternatives, risks and verification steps grounded in the codebase.
-3. **Comparative adversarial review.** Start two new independent reviewer contexts in parallel. Each is accountable for one assigned plan and receives the other plan as comparative evidence, not as the correct answer. When two model families are available, use cross-family assignment: each reviewer uses the other planner's model family. Reviewers do not communicate with one another. Each independently checks requirements, relevant code paths, interfaces, dependencies, invariants, edge cases, failure scenarios, unnecessary changes, and missing tests. Seek common omissions and useful alternatives as well as defects specific to the assigned plan. Do not invent objections or force agreement. Distinguish verified defects from potential risks, and include evidence and a suggested corrective direction.
+3. **Comparative adversarial review.** Start two new independent reviewer contexts in parallel. Each is accountable for one assigned plan and receives the other plan as comparative evidence, not as the correct answer. Cross-family assignment is mandatory for Standard: each reviewer must use the other planner's model family, never the family of the author whose plan it is assigned to challenge. Reviewers do not communicate with one another. Each independently checks requirements, relevant code paths, interfaces, dependencies, invariants, edge cases, failure scenarios, unnecessary changes, and missing tests. Seek common omissions and useful alternatives as well as defects specific to the assigned plan. Do not invent objections or force agreement. Distinguish verified defects from potential risks, and include evidence and a suggested corrective direction.
 4. **Author revision.** Send each planner the critique of their own plan and relevant comparative evidence. Resume the original planner session when supported so its repository knowledge is retained. Otherwise supply its original plan and the review in a fresh context and record the fallback. Require explicit dispositions for significant findings: accept and fix, reject with evidence, investigate and resolve, or acknowledge as unresolved. Do not mechanically apply every suggestion. Permit substantive changes to the design, but do not require convergence between the two plans. Both revisions run in parallel.
 5. **Evidence-guided synthesis.** The lead receives the initial and revised plans, reviewer findings, and author dispositions (or accessible task-local references). Check critical claims and unresolved objections. Choose the most suitable strategy:
    - **Select:** adopt the stronger plan where justified.
@@ -125,10 +127,10 @@ flowchart TD
    - **Reconstruct:** build a coherent alternative if both plans are individually inadequate.
    - **Escalate:** seek a targeted verification or user decision if an important issue cannot be resolved.
    Produce one coherent draft implementation plan with rationale, rejected alternatives, acceptance criteria, verification steps, and unresolved risks. Never merge by default merely to preserve contributions from both agents.
-6. **Final adversarial review.** Start a fresh reviewer, using a model family different from the one that produced the synthesis whenever available. This reviewer is independent of the earlier planning and review sessions. Provide the task, consolidated draft, and access to both initial and revised plans and their critique/disposition records. Focus on the draft's end-to-end correctness, requirements coverage, feasibility, integration consistency, contradictory assumptions, new regressions or unnecessary complexity introduced during synthesis, useful alternatives or unresolved findings lost in consolidation, and adequacy of the validation plan. Verify material claims against the repository. Return actionable, evidence-backed findings, not another full competing plan. Keep this to one review pass; do not require objections if none are substantiated.
+6. **Final adversarial review.** Start a fresh reviewer using a model family different from the synthesizing orchestrator's model family. This cross-family assignment is mandatory for Standard. This reviewer is independent of the earlier planning and review sessions. Provide the task, consolidated draft, and access to both initial and revised plans and their critique/disposition records. Focus on the draft's end-to-end correctness, requirements coverage, feasibility, integration consistency, contradictory assumptions, new regressions or unnecessary complexity introduced during synthesis, useful alternatives or unresolved findings lost in consolidation, and adequacy of the validation plan. Verify material claims against the repository. Return actionable, evidence-backed findings, not another full competing plan. Keep this to one review pass; do not require objections if none are substantiated.
 7. **Final revision and decision.** The synthesizing lead addresses the review findings in a single revision, using the same evidence/disposition rules as the planners. Revise only where warranted, retain valid decisions, and explicitly report significant unresolved objections. If no changes are justified, retain the draft and document why. Critical unresolved issues must not silently become an implementation-ready verdict.
 
-This is one feedback round for each initial plan and one separate feedback round for the synthesized plan, not an open-ended debate. Do not introduce mandatory second rounds, nested reviewer panels, or automatic re-review loops. If the necessary model diversity is unavailable, use a fresh independent context with the available model and disclose that the cross-family condition was not met. If critical issues remain unresolved, report them rather than claiming the plan is ready; targeted follow-up requires a justified scope and budget.
+This is one feedback round for each initial plan and one separate feedback round for the synthesized plan, not an open-ended debate. Do not introduce mandatory second rounds, nested reviewer panels, or automatic re-review loops. If the required model diversity is unavailable, explicitly report that Standard cannot be executed as designed. A same-model review in a fresh context may be considered only as a clearly labeled degraded variant, not as a compliant Standard run or a silent substitution. If critical issues remain unresolved, report them rather than claiming the plan is ready; targeted follow-up requires a justified scope and budget.
 
 With two configured model families, an illustrative assignment is:
 
@@ -141,7 +143,7 @@ With two configured model families, an illustrative assignment is:
 | Synthesis / final revision | Lead's configured family |
 | Final challenger | Family different from the synthesis model (fresh context) |
 
-Model selection remains host-configurable. The final review's cross-family assignment is relative to the **synthesizer**, not to whichever planner produced the selected plan.
+Model selection remains host-configurable, but the cross-family invariant is not optional in Standard. The final review's assignment is relative to the **synthesizer**, not to whichever planner produced the selected plan. Record the actual family and context identity for each role and verify all three author/challenger pairs. A challenger may share its family with another challenger or planner on a different review branch; it must differ from its own target's author.
 
 This architecture combines independent reasoning, adversarial critique and refinement, and multi-agent synthesis with a final quality gate. The expected benefit is stronger candidate plans before the lead makes its decision and protection against synthesis-specific errors, not simply more votes or arguments.
 
@@ -168,7 +170,7 @@ Software engineering offers external verification unavailable in many general re
 
 - Use native subagent tools where available; separate contexts, bounded scopes and independent initial answers matter more than fictional personas.
 - Support a clearly labeled sequential/single-context fallback when independent agents are unavailable; it is not equivalent to independent sampling.
-- Allow model selection via host configuration, without hardcoded model identifiers. Test same-model and heterogeneous-model configurations separately.
+- Allow model selection via host configuration, without hardcoded model identifiers. Enforce the three cross-family assignments in Standard; test same-model controls separately and label them as non-Standard configurations.
 - Retain each agent's evidence and conclusions in task-local notes outside version control when appropriate; avoid unnecessarily copying long transcripts into the lead context.
 - Define structured handoffs (proposal, rationale, evidence, assumptions, trade-offs, counterexamples, verification steps).
 - Track missing, malformed, or timed-out agent outputs. Do not turn missing coverage into an apparent clean verdict.
