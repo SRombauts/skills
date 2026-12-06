@@ -1,6 +1,7 @@
 ---
 name: research
 description: Research AI and machine learning topics using peer-reviewed papers, preprints, lab explainers, technical reports, and implementations. Use for literature searches, research briefs, state-of-the-art comparisons, or finding existing Agent Skills and plugins across repositories and marketplaces.
+license: MIT
 ---
 
 # Research AI and Agent Skills
