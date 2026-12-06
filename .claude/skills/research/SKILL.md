@@ -18,16 +18,22 @@ Honor the user's scope, cost, time, and tool constraints. If the topic is unfami
 
 - **Quick** — Look up a specific fact or paper directly. Keep dependent steps together when the next query depends on the previous answer.
 - **Standard** — For a focused question with many pages to read, use one researcher with a separate context. Give it the question and essential background. Keep raw pages and tool transcripts out of the lead's context.
-- **Deep** — For a broad review, start with two or three independent questions in parallel. For example, assign controlled studies and counterexamples, lab reports, and reusable implementations to separate researchers. Add another researcher only for a distinct gap that warrants the cost.
+- **Deep** — Start with two independent questions. Give one researcher the strongest evidence for the proposed approach. Ask another to look for failures, replications, cheaper alternatives, or comparisons at equal cost. If implementation matters, cover actual tools and dependencies in one of those tracks or assign a third distinct track within budget. For descriptive surveys, split by complementary questions such as mechanism and real-world adoption. Avoid sending identical briefs.
 
 Use subagents only when supported and permitted. Otherwise run the same searches directly, one track at a time. If assigned a track, work within it and return findings to the lead without further delegation.
 
 ## Brief researchers and preserve evidence
 
-1. Give each researcher a sub-question, scope boundaries, relevant source types, output language, and a share of the overall time or search budget. Reserve capacity for verification. If no budget is given, start with up to eight search queries per track, then reassess. Stop earlier when additional queries repeat known evidence.
-2. For substantial investigations, choose a fresh working directory outside version control. Assign one Markdown file per track, such as `papers.md` or `implementations.md`. Record important evidence incrementally. Use a shared path only if the lead can read it. Otherwise return compact notes for the lead to save, or keep them inline if writing is unavailable.
-3. In each note, record the question, search date, and important queries. For each finding include the claim, direct URL, author or organization, date, verification status, and the relevant section or table when available. Capture limitations, conflicting results, and unresolved questions. Keep paraphrases short.
-4. Return a concise summary with decisive source links, uncertainties, and the accessible note path. Aim for a few hundred words per track. Preserve the evidence needed to check a claim even when notes cannot be shared.
+1. Specify the question, scope exclusions, source types, language, and budget for each track. Reserve time for checking sources. Without a user budget, start with up to eight search queries **across the investigation**, including orientation and follow-ups. For two tracks, try three queries each and reserve two for gaps. Count source reads separately against any tool, time, or cost limits. Stop early on repetition. Reassess before expanding the search.
+2. For substantial work, use a fresh working directory outside version control. Assign each track its own Markdown file. Record the question, search date, queries tried, and unresolved gaps in that file. Write verified findings incrementally so they survive interruptions.
+3. For each material finding, keep these fields together. Use only applicable fields and flag missing information that affects interpretation.
+
+   - **Source** — Title, authors or organization, date, publication status, direct URL or DOI, and exact locator (section, table, or file and revision). Mark what you inspected, including abstract-only access.
+   - **Evidence** — Record the exact result, units, direction, baseline and comparison values, population or benchmark, model, and resource budget. Distinguish relative changes from percentage points. Label your calculations and separate the authors' claims from your inferences. For implementations record observed behavior, dependencies, license, and what you actually tested.
+   - **Scope** — Attach relevant assumptions, uncertainties, counterevidence, and limits on generalization to the result they qualify.
+   - **Original wording** — Link the original abstract. When exact wording matters, preserve a relevant verbatim excerpt with attribution and locator within applicable quotation limits. Include a full abstract in the notes only when permitted and useful. Mark quotes explicitly, preserve their original language, and label translations separately. When quotation is restricted, keep the link, precise facts, and caveats.
+
+4. Hand off the accessible path and section identifiers plus the decisive evidence records and unresolved questions. Skip a separate prose summary and fixed word target. If files are inaccessible, pass the records inline for the lead to retain. Under context pressure, remove duplicate findings before dropping any conditions. Mark partial coverage and name the next useful check if the budget runs out.
 
 ## Search and verify
 
@@ -38,7 +44,7 @@ Use subagents only when supported and permitted. Otherwise run the same searches
 
 ## Synthesize and stop
 
-Merge overlapping results by DOI, title, or upstream repository. Count a paper and its companion post as one underlying study. Reopen the sources behind decisive or disputed claims and check that numbers use comparable baselines. Read detailed notes selectively.
+Merge overlapping results by DOI, title, or upstream repository. Count a paper and its companion post as one underlying study. Reopen the sources behind decisive or disputed claims and check that numbers use comparable baselines. Read detailed notes selectively. Check the methods or results before treating an abstract's headline as a verified comparison. Keep unresolved qualifications next to the claim in the final answer.
 
 If a missing comparison, contradiction, or unverified source could change the answer, make a targeted follow-up within the remaining budget. Stop when the evidence answers the question, further searches repeat known findings, or the budget runs out. Report any material gaps.
 
