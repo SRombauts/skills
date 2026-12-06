@@ -60,21 +60,98 @@ These are inspiration candidates, not dependencies. Source instructions were ins
 
 Study the actual role templates and supporting scripts later, especially the handling of partial results, failed agents, contradictory findings and bounded iteration. Prefer implementing general patterns independently over adopting a heavy framework.
 
-## Proposed MVP: independent exploration, challenge, synthesis
+## Candidate architectures and current direction
 
-This is a candidate design, not a normative skill specification.
+The initial research hypothesis was three independent explorers with complementary missions, one common challenger, and lead synthesis (five conceptual generations). Subsequent discussion favors two independent **complete implementation plans**, followed by a bounded adversarial feedback cycle for each plan before synthesis. With moderately capable models, both independently generated plans can have significant omissions: diversity alone does not ensure either candidate is good enough to merge. Having the original authors address concrete objections distributes the repair work instead of leaving it all to the orchestrator.
 
-1. **Frame the problem.** Define the objective, requirements, non-goals, constraints, repository context, acceptance criteria, risk level, and available budget. Challenge ambiguous or unnecessarily broad objectives before generating solutions.
-2. **Explore independently.** Start three bounded missions in separate contexts in parallel. Do not expose one agent's initial conclusions to another.
-   - **Explorer:** alternative architectures and implementation approaches, including options not implied by the initial request.
-   - **Pragmatist:** simplest viable design, existing code and reusable components, implementation effort, compatibility and maintenance.
-   - **Skeptic:** hidden assumptions, violated invariants, counterexamples, failure scenarios, concurrency, security and testability as relevant.
-   Each should propose or investigate concrete solutions rather than merely play a personality. Tailor missions to the task; require evidence and specific trade-offs.
-3. **Challenge.** A separate reviewer compares the proposals, identifies their strongest objections, and seeks discriminating evidence. One pass by default. Allow an extra targeted investigation only for a material unresolved issue and within budget.
-4. **Synthesize.** The lead agent evaluates, combines or selects proposals against the requirements. Report the recommended plan, credible alternatives, reasons for rejection, unresolved objections, assumptions and verification steps. Do not force consensus or erase dissent. Do not treat agreement as evidence.
-5. **Stop.** End when the decision is supported, no material new evidence is emerging, or the budget is exhausted. Escalate unresolved critical issues rather than silently proceeding.
+The latest refinement adds a final independent adversarial review of the synthesized plan, followed by one revision. This addresses a different risk: the synthesis itself can introduce defects, discard good ideas, or combine incompatible approaches.
 
-Three independent exploration missions + one challenger + lead synthesis is the starting hypothesis (five conceptual generations, excluding tools, orchestration, and internal iterations). Compare against cheaper variants, including two explorers and direct synthesis, before making this the default.
+### Architecture comparison
+
+All two-planner variants start with independent, parallel, read-only exploration of the same task and codebase. Where available, use different model families through host configuration; never hardcode model names. Initially use the same planning brief for both to isolate the contribution of model diversity. Complementary technical lenses can be evaluated later.
+
+| Architecture | Workflow | Generations | Sequential stages |
+| --- | --- | ---: | ---: |
+| Single-agent baseline | One planner | 1 | 1 |
+| Direct synthesis | Two independent planners → lead synthesis | 3 | 2 |
+| Common challenger, no author revision | Two planners → one reviewer of both plans → synthesis | 4 | 3 |
+| Cross-critique / short MAD | Two planners → each reads the other's plan, critiques it and revises their own → synthesis | 5 | 3 |
+| Post-synthesis review only | Two planners → synthesis → fresh adversarial reviewer → final revision | 5 | 4 |
+| A — Common challenger + author revisions (Quick candidate) | Two planners → one fresh reviewer of both plans → two parallel author revisions → synthesis | 6 | 4 |
+| B — Separate blind challengers + author revisions | Two planners → two fresh reviewers, each sees only its assigned plan → two parallel author revisions → synthesis | 7 | 4 |
+| C — Comparative challengers + author revisions | Two planners → two fresh reviewers, each focuses on its assigned plan but can inspect the other → two parallel author revisions → synthesis | 7 | 4 |
+| **C + final adversarial review (Standard, preferred)** | Option C → fresh review of consolidated plan → one lead revision | **9** | **6** |
+| Nested multi-agent review | Two planners → three independent reviewers per plan → two author revisions → synthesis | 11 | 4 |
+
+A generation is a conceptual reasoning mission, not a literal API call. Sequential depth assumes full parallelism within each stage, no separate review-panel synthesis, no additional retries, and a single lead synthesis. Real latency depends on context size, tool use, inference throughput, concurrency limits and queueing. Two parallel challengers need not add a sequential stage compared with one, but may consume more tokens or increase latency on shared infrastructure. The final review and revision add two genuinely sequential stages to option C.
+
+Key trade-offs:
+
+- Direct synthesis is the essential multi-agent baseline. It is fast, but the lead must detect and fix weaknesses in both plans without an independent critique.
+- Cross-critique reuses the planners' repository knowledge and costs fewer missions. Their own prior conclusions may bias the review, or exposure to the other plan may cause premature convergence. In the compact variant the author does not receive a separate critique of their own plan before revising it.
+- A common challenger can compare both designs, detect shared omissions and contradictions, and save one generation. Reviewing two complex plans in one context may overload a moderately capable reviewer or lead to uneven coverage.
+- Separate blind challengers maximize focus and preserve independent reasoning chains. They may miss useful alternatives or contradictions that would become apparent from comparing both plans.
+- Comparative challengers combine per-plan accountability with access to alternatives. The extra context and risk of anchoring are real; reviewers should not assume the competing plan is correct or require both authors to converge.
+- Post-synthesis review concentrates resources on the actual deliverable and catches defects introduced by integration. It does not repair each candidate before selection. Combining it with comparative review addresses both sources of error at greater latency.
+- Nested multi-agent review may be justified for exceptionally risky plans but is premature for the MVP. It increases compute and coordination overhead before the marginal benefit of simpler review has been demonstrated.
+
+### Preferred MVP: Standard (option C + final adversarial review)
+
+**Provisional design decision, not a validated result.** Start with two planners, two fresh comparative challengers, one adversarial round per plan, lead synthesis, and one final adversarial review/revision round. Retain the common-challenger variant as a possible Quick mode, not a requirement to implement both modes immediately. Option B is a useful experimental control for measuring the value of exposing the reviewer to the competing plan.
+
+```mermaid
+flowchart TD
+    T[Task and shared requirements] --> PA[Planner A: independent plan]
+    T --> PB[Planner B: independent plan]
+    PA --> CA[Fresh Challenger: focus on plan A]
+    PB --> CB[Fresh Challenger: focus on plan B]
+    PA -. competing plan .-> CB
+    PB -. competing plan .-> CA
+    CA --> RA[Planner A: revise own plan]
+    CB --> RB[Planner B: revise own plan]
+    RA --> S[Lead: evidence-guided synthesis]
+    RB --> S
+    S --> F[Fresh final challenger: other model family]
+    F --> R[Lead: final revision and decision]
+```
+
+1. **Frame the task.** Define the objective, requirements, non-goals, constraints, repository context, acceptance criteria, risk level and budget. Challenge unclear objectives before delegation.
+2. **Independent planning.** Run two complete planning missions in parallel, in separate contexts, with no visibility into each other's initial conclusions. Each produces a self-contained implementation plan, assumptions, alternatives, risks and verification steps grounded in the codebase.
+3. **Comparative adversarial review.** Start two new independent reviewer contexts in parallel. Each is accountable for one assigned plan and receives the other plan as comparative evidence, not as the correct answer. When two model families are available, use cross-family assignment: each reviewer uses the other planner's model family. Reviewers do not communicate with one another. Each independently checks requirements, relevant code paths, interfaces, dependencies, invariants, edge cases, failure scenarios, unnecessary changes, and missing tests. Seek common omissions and useful alternatives as well as defects specific to the assigned plan. Do not invent objections or force agreement. Distinguish verified defects from potential risks, and include evidence and a suggested corrective direction.
+4. **Author revision.** Send each planner the critique of their own plan and relevant comparative evidence. Resume the original planner session when supported so its repository knowledge is retained. Otherwise supply its original plan and the review in a fresh context and record the fallback. Require explicit dispositions for significant findings: accept and fix, reject with evidence, investigate and resolve, or acknowledge as unresolved. Do not mechanically apply every suggestion. Permit substantive changes to the design, but do not require convergence between the two plans. Both revisions run in parallel.
+5. **Evidence-guided synthesis.** The lead receives the initial and revised plans, reviewer findings, and author dispositions (or accessible task-local references). Check critical claims and unresolved objections. Choose the most suitable strategy:
+   - **Select:** adopt the stronger plan where justified.
+   - **Merge:** combine compatible and genuinely complementary elements.
+   - **Reconstruct:** build a coherent alternative if both plans are individually inadequate.
+   - **Escalate:** seek a targeted verification or user decision if an important issue cannot be resolved.
+   Produce one coherent draft implementation plan with rationale, rejected alternatives, acceptance criteria, verification steps, and unresolved risks. Never merge by default merely to preserve contributions from both agents.
+6. **Final adversarial review.** Start a fresh reviewer, using a model family different from the one that produced the synthesis whenever available. This reviewer is independent of the earlier planning and review sessions. Provide the task, consolidated draft, and access to both initial and revised plans and their critique/disposition records. Focus on the draft's end-to-end correctness, requirements coverage, feasibility, integration consistency, contradictory assumptions, new regressions or unnecessary complexity introduced during synthesis, useful alternatives or unresolved findings lost in consolidation, and adequacy of the validation plan. Verify material claims against the repository. Return actionable, evidence-backed findings, not another full competing plan. Keep this to one review pass; do not require objections if none are substantiated.
+7. **Final revision and decision.** The synthesizing lead addresses the review findings in a single revision, using the same evidence/disposition rules as the planners. Revise only where warranted, retain valid decisions, and explicitly report significant unresolved objections. If no changes are justified, retain the draft and document why. Critical unresolved issues must not silently become an implementation-ready verdict.
+
+This is one feedback round for each initial plan and one separate feedback round for the synthesized plan, not an open-ended debate. Do not introduce mandatory second rounds, nested reviewer panels, or automatic re-review loops. If the necessary model diversity is unavailable, use a fresh independent context with the available model and disclose that the cross-family condition was not met. If critical issues remain unresolved, report them rather than claiming the plan is ready; targeted follow-up requires a justified scope and budget.
+
+With two configured model families, an illustrative assignment is:
+
+| Role | Model family |
+| --- | --- |
+| Planner A | A |
+| Planner B | B |
+| Challenger for plan A | B (fresh context) |
+| Challenger for plan B | A (fresh context) |
+| Synthesis / final revision | Lead's configured family |
+| Final challenger | Family different from the synthesis model (fresh context) |
+
+Model selection remains host-configurable. The final review's cross-family assignment is relative to the **synthesizer**, not to whichever planner produced the selected plan.
+
+This architecture combines independent reasoning, adversarial critique and refinement, and multi-agent synthesis with a final quality gate. The expected benefit is stronger candidate plans before the lead makes its decision and protection against synthesis-specific errors, not simply more votes or arguments.
+
+### Later optimization: adaptive review
+
+Once the fixed one-round workflow has been evaluated, investigate choosing direct synthesis, a common challenger, comparative challengers, or final-plan review based on complexity, material disagreements and risk. Disagreement is not the only trigger: both planners can agree on the same error. Changes to public APIs, migrations, concurrent code, security and other high-impact areas may justify review even when the initial plans agree. Keep the decision rule and its failure modes measurable.
+
+### Planning-role diversity
+
+Compare identical planner briefs first, then complementary technical objectives (e.g. minimum viable change and reuse versus robustness and alternative architectures). The earlier three-role Explorer / Pragmatist / Skeptic proposal remains a useful alternative for open-ended brainstorming, rather than the current implementation-planning default. Prefer concrete tasks and verification responsibilities to elaborate psychological personas.
 
 ### Evidence-guided debate
 
@@ -114,16 +191,16 @@ A possible workflow is brainstorming → specification/plan → adversarial revi
 
 Before adding more complexity, compare protocols on the same tasks, with the same model configuration, context, tool access, and comparable total inference budgets. Record repeated runs and actual token use, not merely nominal call counts.
 
-| Protocol | Conceptual generations (3 explorers) |
-| --- | ---: |
-| Single-agent baseline | 1 |
-| Single-agent iterative refinement | 3 (or matched to the candidate budget) |
-| Independent exploration + synthesis | 4 |
-| Independent exploration + targeted critique + synthesis | 5 |
-| MAD, one exchange + synthesis | 7 |
-| MAD, three exchanges + synthesis | 13 |
+Use the architecture comparison above for conceptual cost estimates. Initial benchmark priorities:
 
-The counts exclude tool calls, internal retries and duplicated input context. Adjust actual budgets for fair comparisons. For discrete questions, include majority vote; for open-ended designs, compare synthesis or best-of-N selection using a common rubric.
+- Single-agent baseline and single-agent iterative refinement at comparable inference budgets.
+- Two independent planners followed by direct synthesis (3 generations).
+- Quick candidate: common challenger and two author revisions (6 generations).
+- Option C: comparative challengers and two author revisions (7 generations).
+- Preferred Standard: option C plus final adversarial review and lead revision (9 generations).
+- If resources allow, isolate the effects of cross-plan visibility by comparing option C with separate blind challengers (7 generations); the effects of author revision by comparing Quick with a common challenger without author revision (4 generations); and the effects of final review by comparing option C with Standard and with post-synthesis review only (5 generations).
+
+The final review should be evaluated specifically for defects introduced by synthesis, useful ideas or unresolved objections lost during consolidation, verified corrections, false-positive findings, and regressions introduced by the final revision. Measure whether its incremental quality gain justifies two extra sequential stages. Record stage-level latency and token consumption rather than assuming equal-cost generations.
 
 Use a small, diverse set of realistic software tasks: new feature planning, bug localization, ambiguous requirements, refactoring, concurrency or failure-handling scenarios, and implementation tasks with executable acceptance tests. Include tasks where extra agents are unlikely to help.
 
@@ -139,9 +216,10 @@ Where possible, use executable tests or blinded independent reviewers with a fix
 
 ## Open design questions
 
-- Is three-way specialization better than three independent generalist samples at equal cost?
-- Should every explorer propose a complete design, or should some investigate only a complementary technical dimension?
-- Is a separate challenger worth its cost compared with direct synthesis or a single-agent self-review?
+- Do complementary planner objectives improve results over identical planning briefs at equal cost?
+- Do two complete plans outperform decomposed technical investigations for implementation planning?
+- Does per-plan comparative review and author revision justify its additional cost over a common challenger, direct synthesis, or single-agent self-review?
+- Does the final cross-family reviewer catch enough synthesis-specific defects to justify two extra sequential stages? Does its feedback introduce new errors?
 - When is cross-critique useful enough to justify exchanging agent outputs, rather than validating claims directly?
 - Can an equally capable lead reliably arbitrate conflicting answers without external evidence?
 - How much context should each agent receive, and which details must survive synthesis?
@@ -152,7 +230,7 @@ Where possible, use executable tests or blinded independent reviewers with a fix
 - [ ] Recheck provisional papers and exact experimental conditions; inspect independent follow-up work.
 - [ ] Read the most useful role templates and failure-handling logic from the listed skills.
 - [ ] Define a minimal output schema and a compact evaluation rubric.
-- [ ] Draft a portable `SKILL.md` only after agreeing on the initial workflow.
+- [ ] Draft a portable `SKILL.md` for the preferred Standard workflow after agreeing on the remaining design details.
 - [ ] Benchmark the simplest variants and expand only when evidence warrants it.
 
 ## Research limitations
