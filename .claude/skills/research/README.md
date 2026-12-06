@@ -27,6 +27,20 @@ The agent chooses a mode automatically unless you specify one in the request. Th
 - [samber/cc-skills — deep-research](https://github.com/samber/cc-skills/blob/main/skills/deep-research/SKILL.md) inspired one Markdown file per research track. The lead can revisit a disputed detail without loading every search result.
 - [Parallel — parallel-deep-research](https://github.com/parallel-web/parallel-agent-skills/blob/main/skills/parallel-deep-research/SKILL.md) illustrates asynchronous research and file-based handoff through an external service. This skill uses the host's existing tools and has no Parallel dependency.
 
+- [199 Biotechnologies — deep-research](https://github.com/199-biotechnologies/claude-deep-research-skill/blob/main/SKILL.md) links claims to stored evidence. We use a source locator and support label for decisive claims in the existing Markdown notes. Separate JSONL files and a validation pipeline would add overhead to small reviews.
+- [K-Dense — literature-review](https://github.com/K-Dense-AI/scientific-agent-skills/blob/main/skills/literature-review/SKILL.md) distinguishes retrieved records from underlying studies. We group reports by experiment and check the provenance of each result. Formal screening and PDF generation would require additional work and dependencies.
+- [ByteDance DeerFlow — deep-research](https://github.com/bytedance/deer-flow/blob/main/skills/public/deep-research/SKILL.md) scales effort with uncertainty, freshness, scope, and consequences. We use these factors to decide whether to spend the remaining queries.
+
+## How to judge independent evidence
+
+Suppose two researchers find a preprint, its conference version, a lab blog, and an external analysis of the same output logs. All four reports trace to one experiment. The external analysis can check the arithmetic. A separate team rerunning the comparison on the same benchmark adds a second experiment, with limited evidence about other tasks. If that team used twice the token budget, its result gives only partial support for a claim about equal-cost performance.
+
+A working note can capture all of this in one line per result.
+
+> Equal-cost improvement | Study B, Table 2 | Partial support | Independent rerun, same benchmark | Token budget doubled | Check the matched-budget ablation.
+
+Independence and quality answer different questions. A well-controlled original study may provide stronger evidence for a specific claim than several independent runs with mismatched baselines. Keep unknown provenance explicit and preserve disagreements.
+
 ## What changed after the December 2026 pilot
 
 We tried four search queries per condition on one question about delegation for web research. Direct search found four references new to our earlier review. One generalist returned two familiar sources. Two specialists found two new sources between them. Direct search also found one of those two, FS-Researcher. Only the handoff specialist found *Facts Without Rules*. The prompts, prior context, and selection criteria differed. We had no per-agent token counts. This trial motivated more varied assignments and gives no reliable ranking of the modes.
@@ -37,6 +51,10 @@ We tried four search queries per condition on one question about delegation for 
 | [Wang et al., Facts Without Rules, Findings of EMNLP 2026](https://aclanthology.org/2026.findings-emnlp.422/) observed privacy constraint retention falling from about 0.80 to 0.57 under a 25-word handoff while facts largely survived. Scientific caveats were outside the experiment. | Remove the handoff word target. Keep qualifiers beside numbers, retain original wording when useful, and give the lead a direct route to the source. Applying this to scientific evidence is a precaution. |
 | [From Delegation to Coordination](https://arxiv.org/abs/2611.17041) studies learned coordination, redundant searches, and slow branches. | Give researchers distinct questions and accept partial evidence when a track reaches its budget. Track total work separately from elapsed time. |
 | [AgentSwing, Findings of EMNLP 2026](https://aclanthology.org/2026.findings-emnlp.750/) explores alternate context-management branches at selected steps. [AgentWebBench, ICML 2026](https://proceedings.mlr.press/v306/zhong26n.html) finds coordination with website agents often trails centralized retrieval in a different setting. | Keep a small reserve for targeted follow-up. Prefer checking a decisive source directly when that resolves a gap. |
+
+### Follow-up on handoff fidelity
+
+Two isolated researchers received the same question and the same two sources, FS-Researcher §4.2 and the Facts Without Rules abstract linked above. One returned a short narrative. The other returned structured evidence, including all 20 score cells from Table 5 and the judge agreement statistic from the second paper. Both retained the budget caveat. This single comparison varied the handoff instructions and output length together. It motivates checking factual retention alongside cost. It did not evaluate either complete workflow.
 
 ### Example of a researcher handoff
 
@@ -55,3 +73,14 @@ For papers, link the abstract and keep short attributed quotations when wording 
 ## How to evaluate the defaults
 
 Two initial researchers for broad reviews and eight search queries shared across tracks are provisional defaults. The shared allowance keeps adding a researcher from automatically multiplying the search budget. Page reads and model tokens still carry costs. To test them, repeat the same questions with direct search, one delegated researcher, and several independent researchers. Hold the model, available tools, and total budget constant. Compare verified unique findings, citation accuracy, missed counterexamples, elapsed time, peak lead context, and total tokens across agents. Record unavailable metrics as unknown.
+
+### Checks for the next benchmark
+
+Before running the comparison, label a small fixed corpus with expected experiment groups, decisive facts, and caveats. Include a duplicate publication, a reanalysis, a fresh rerun, a contradictory result, and a case with unknown provenance.
+
+- **Independence** — Count duplicate reports mistaken for replications and distinct experiments incorrectly merged. Check unknown cases separately.
+- **Traceability** — Divide decisive claims with a verified supporting locator by all decisive claims. Check that the cited passage supports the stated scope.
+- **Fidelity** — Count expected facts retained with their required caveats, divided by all expected facts. Record incorrect additions separately.
+- **Marginal value** — Record which verified studies or material counterexamples each track alone found, plus search calls and source reads. Two researchers finding the same study add no new experiment.
+
+Report raw counts with denominators. Mark empty denominators as unavailable. Compare repeated runs at similar cost before adjusting defaults.

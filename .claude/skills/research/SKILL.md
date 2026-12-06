@@ -25,7 +25,7 @@ Use subagents only when supported and permitted. Otherwise run the same searches
 
 ## Brief researchers and preserve evidence
 
-1. Specify the question, scope exclusions, source types, language, and budget for each track. Reserve time for checking sources. Without a user budget, start with up to eight search queries **across the investigation**, including orientation and follow-ups. For two tracks, try three queries each and reserve two for gaps. Count source reads separately against any tool, time, or cost limits. Stop early on repetition. Reassess before expanding the search.
+1. Specify the question, scope exclusions, source types, language, and budget for each track. Reserve time for checking sources. Without a user budget, start with up to eight search queries **across the investigation**, including orientation and follow-ups. For two tracks, try three queries each and reserve two for gaps. Count source reads separately against any tool, time, or cost limits. Treat this as an allowance. A current primary source may settle a narrow lookup. Spend the reserve where uncertainty, conflicting findings, changing conditions, or the consequences of error could change the answer.
 2. For substantial work, use a fresh working directory outside version control. Assign each track its own Markdown file. Record the question, search date, queries tried, and unresolved gaps in that file. Write verified findings incrementally so they survive interruptions.
 3. For each material finding, keep these fields together. Use only applicable fields and flag missing information that affects interpretation.
 
@@ -45,7 +45,11 @@ Use subagents only when supported and permitted. Otherwise run the same searches
 
 ## Synthesize and stop
 
-Merge overlapping results by DOI, title, or upstream repository. Count a paper and its companion post as one underlying study. Reopen the sources behind decisive or disputed claims and check that numbers use comparable baselines. Read detailed notes selectively. Check the methods or results before treating an abstract's headline as a verified comparison. Keep unresolved qualifications next to the claim in the final answer.
+For each decisive empirical claim, use the existing notes to check three things. Keep simple lookups lightweight.
+
+1. **Trace the claim.** Link it to a source and locator. Reopen the relevant methods, table, or results. Mark support as direct, partial, or unverified and retain conflicting evidence alongside it. Narrow or qualify claims that go beyond the evidence.
+2. **Check independence.** Group preprints, published versions, lab posts, and secondary reports by the experiment they describe. Check who ran it and whether the data, runs, or outputs were reused. Distinguish a separate team's fresh evaluation from reanalysis of shared results. Shared benchmarks can still support fresh runs, with limited generalization. If provenance is unclear, mark independence unknown. Count each underlying experiment once per claim, even if multiple researchers found it.
+3. **Judge comparability.** Check task, model, baseline, metric, budget, and uncertainty across studies. Explain any material mismatch before drawing a conclusion. Report whether independent evidence agrees, conflicts, or is missing when that affects confidence.
 
 If a missing comparison, contradiction, or unverified source could change the answer, make a targeted follow-up within the remaining budget. Stop when the evidence answers the question, further searches repeat known findings, or the budget runs out. Report any material gaps.
 
