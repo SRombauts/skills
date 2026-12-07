@@ -21,7 +21,17 @@ The agent chooses a mode automatically unless you specify one in the request. Th
 | Keep sequential work together and budget for coordination. | [Kim et al., Towards a Science of Scaling Agent Systems](https://arxiv.org/abs/2512.08296) and the [Google Research overview](https://research.google/blog/towards-a-science-of-scaling-agent-systems-when-and-why-agent-systems-work/) show that coordination depends on the task. On BrowseComp-Plus, decentralized coordination gained 9.2% relative to a single agent while centralized coordination gained 0.2%. Sequential planning suffered in their tests. |
 | Track missing evidence and follow up selectively. | [Zhang et al., Argus](https://arxiv.org/abs/2605.16217) use a trained navigator and an evidence graph. The average gain over their raw searcher rose from 5.5 points with one searcher to 12.7 with eight across eight benchmarks. This skill borrows the gap-checking step using simple notes. Those scores apply to their trained system. |
 
+## Selecting sources and coordinating searches
+
+- **Prioritize candidates before full reads.** [Sharifymoghaddam and Lin, Findings of ACL 2026, Table 2](https://aclanthology.org/2026.findings-acl.1289.pdf) report that reranking 50 candidates with five documents returned per search improved BrowseComp-Plus recall from 61.43% to 74.86% and accuracy from 51.20% to 63.35% for gpt-oss-120b at high reasoning effort. Reranking costs compute. Our lightweight shortlist uses qualitative criteria and still needs evaluation.
+- **Check versions.** [Kim et al., v1](https://arxiv.org/html/2512.08296v1) studied 180 configurations across four benchmarks. [Version 3](https://arxiv.org/html/2512.08296v3) covers 260 across six. Record the revision behind each number to keep comparisons reproducible.
+- **Parallelize independent tool calls.** [Anthropic’s engineering report](https://www.anthropic.com/research/multi-agent-research-system) reports up to 90% less elapsed time on complex queries when combining parallel researchers and parallel tool calls. Their experiment leaves the contribution of each change unclear.
+- **Coordinate selectively.** [Kim et al., Figure 2](https://arxiv.org/html/2512.08296v1) report a 35% relative decline for independent agents on BrowseComp-Plus. Our proposed handoff shares a source and an open question after initial discovery. Its effect remains unmeasured.
+
 ## Implementations that informed the design
+
+- [LangChain Deep Agents — web-research](https://github.com/langchain-ai/deepagents/blob/main/libs/code/examples/skills/web-research/SKILL.md) illustrates distinct scopes and file-based handoffs. We keep a shared query allowance across tracks.
+- [Tavily — tavily-research](https://github.com/tavily-ai/skills/blob/main/skills/tasks/tavily-research/SKILL.md) illustrates how a single researcher can batch queries when delegation is unavailable. This workflow uses the host’s own search tools.
 
 - [Google Gemini DemoLab — deep-research](https://github.com/google-gemini/demolab/blob/main/skills/deep-research/SKILL.md) inspired the orientation search, bounded work per researcher, and fallback for agents without delegation.
 - [samber/cc-skills — deep-research](https://github.com/samber/cc-skills/blob/main/skills/deep-research/SKILL.md) inspired one Markdown file per research track. The lead can revisit a disputed detail without loading every search result.

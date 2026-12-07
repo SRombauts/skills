@@ -36,6 +36,13 @@ Use subagents only when supported and permitted. Otherwise run the same searches
 
 4. Hand off the accessible path and section identifiers plus the decisive evidence records and unresolved questions. Skip a separate prose summary and fixed word target. If files are inaccessible, pass the records inline for the lead to retain. Under context pressure, remove duplicate findings before dropping any conditions. Mark partial coverage and name the next useful check if the budget runs out.
 
+## Prioritize sources and coordinate
+
+- Batch independent queries or page reads within each track when supported. Count every query against the shared allowance. Keep dependent steps sequential and respect rate limits.
+- Before reading a large result set in full, prioritize direct relevance, primary evidence, independent tests, and comparable methods. Keep credible contrary findings on the shortlist. Treat snippets as leads. Revisit lower-ranked candidates only for a material gap.
+- For each decisive paper, check the revision history and publisher record for updates, corrections, or withdrawals. Cite the exact version supporting the result. Flag material differences between the published paper and a newer preprint. Respect historical cutoffs.
+- In Deep mode, let researchers explore independently first. If a key identifier, duplication, or conflict emerges, share the DOI or URL and one open question with the relevant researcher. Redirect remaining queries without requiring a synchronization round. If messaging is unavailable, handle the check during synthesis.
+
 ## Search and verify
 
 1. **Papers.** Search relevant proceedings or journals alongside arXiv and a scholarly index. Start with foundational work and recent papers. Follow references backward and search for citing work, independent comparisons, and negative results. Verify the paper's title, authors, year, status, and venue against the publisher or official proceedings. Check OpenReview decisions when available and distinguish main tracks, workshops, submissions, and preprints. Merge duplicate versions and link the version of record plus an open copy when useful.
