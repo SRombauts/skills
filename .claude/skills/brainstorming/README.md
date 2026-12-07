@@ -1,6 +1,6 @@
 # Brainstorming — research and design notes
 
-**Status: research only (2026-12-06).** This directory is a placeholder for a future Agent Skill. There is deliberately no `SKILL.md` yet. The workflow below is a hypothesis to evaluate, not an implemented or validated protocol.
+**Status: research only (updated 2026-12-07).** This directory is a placeholder for a future Agent Skill. There is deliberately no `SKILL.md` yet. The workflow below is a hypothesis to evaluate, not an implemented or validated protocol.
 
 ## Motivation
 
@@ -19,19 +19,20 @@ A future brainstorming skill should primarily address the first mechanism, with 
 
 ## Research findings
 
-The following records summarize the literature survey conducted on 2026-12-06 using the repository's [research skill](../research/SKILL.md). The numerical findings belong to the cited experiments, not to our proposed skill. Some sources were only accessible through abstracts; publication status and preliminary findings should be rechecked before treating them as established evidence.
+The following records summarize the literature survey started on 2026-12-06 and extended on 2026-12-07 using the repository's [research skill](../research/SKILL.md). The numerical findings belong to the cited experiments, not to our proposed skill. Some sources were only accessible through abstracts; publication status and preliminary findings should be rechecked before treating them as established evidence.
 
 ### Software engineering and positive evidence
 
 - **[SWE-Debate: Competitive Multi-Agent Debate for Software Issue Resolution](https://arxiv.org/abs/2507.23348)** (2025 preprint; ICSE 2026 reported by the authors; [research code](https://github.com/YerbaPage/SWE-Debate), Apache-2.0). Explores multiple dependency chains, debates fault-localization hypotheses and repair plans, and uses tree search for patch generation. On 500 SWE-bench Verified issues with the same underlying model, the reported resolved rate is 41.4%, versus 38.8% for SWE-Agent and OpenHands, 36.6% for Agentless, and 35.4% for SWE-Search (Table 1). Ablations (Table 2): 37.2% without debate, 35.4% without repair planning, 31.4% without multiple explorations. This motivates prioritizing independent exploration before debate. Ablation effects are not additive; the comparison does not establish superiority at strictly equal compute budgets.
 - **[Improving Factuality and Reasoning in Language Models through Multiagent Debate](https://proceedings.mlr.press/v235/du24e.html)** — Du et al., ICML 2024. Foundational MAD protocol: independent answers, exchange of reasoning, revision, aggregation. Reports improvements on mathematical, strategic, and factual tasks without additional training. These tasks are not equivalent to repository-scale software engineering.
 - **[CodeForge: Mitigating Cognitive Vulnerabilities in Code Generation via Multi-Agent Adversarial Debate](https://doi.org/10.1145/3774904.3792557)** — The Web Conference 2026. Optimist, Pragmatist, and Skeptic roles followed by adversarial verification using counterfactual scenarios. The accessible summary reports 97.3% pass@1 and evaluations on HumanEval and MBPP. Full experimental comparisons and budgets were not inspected; do not generalize this result to weaker models or repository-level work.
+- **[CodeMonkeys](https://arxiv.org/abs/2501.14723)** — Ehrlich et al., 2025, [v2 §2.3.1](https://arxiv.org/html/2501.14723v2#S2.SS3.SSS1), [code and data](https://scalingintelligence.stanford.edu/pubs/codemonkeys/). Given five existing final patches per SWE-bench Verified issue, a selector with an example test resolved 66.2% versus 62.8% for the best individual system and 60.9% for random selection. At least one patch worked on 80.8% of issues. The 14.6 percentage point gap between coverage and selection is a reason to measure how often synthesis loses a working solution. These were precomputed submissions, with no equal-cost debate comparison.
 
 ### Counterevidence and failure modes
 
 - **[Debate or Vote: Which Yields Better Decisions in Multi-Agent Large Language Models?](https://proceedings.neurips.cc/paper_files/paper/2025/hash/934252acd87f254d5d4672fbde283bd2-Abstract-Conference.html)** — Choi, Zhu and Li, NeurIPS 2025; [code](https://github.com/deeplearning-wisc/debate-or-vote). Across seven reasoning benchmarks and five agents, independent majority voting outperformed the best tested debate configuration on average for both small open-weight models studied. Table 1: single-agent / best average MAD / independent voting = 72.05 / 73.77 / 76.91% and 62.03 / 69.90 / 72.42%, respectively. Persona diversity had mixed effects. Communication may increase agreement without increasing accuracy. Voting is much easier to define for discrete answers than for software designs.
-- **[Beyond Symmetric Agents: Cognitive Diversity and Multi-Agent Debate in Small Language Models](https://arxiv.org/abs/2609.35875)** — September 2026 preprint, abstract-level evidence from the survey. Reported coverage: 23 models, 11 families, five tasks, over 5,500 runs. Reported gains of 3–7 percentage points over a single answer on tasks with headroom, but debate matched or underperformed independent sampling at comparable generation budgets; reported 3.4x token use and 1.6x runtime. Most improvement came from the first exchange; personas sometimes reduced individual performance. Recheck the full methods and results before relying on these numbers.
-- **[Does Multi-Agent Debate Beat Sampling? Correction, Dependence and Measurement Error](https://arxiv.org/abs/2612.04570)** — December 2026 preprint; preliminary evidence. The survey identified reported problems with parsing, shared seeds, and conversation formatting. In one MATH setting, debate reportedly gained 3.1 percentage points over sampling at equal call counts, but not over comparable-budget single-agent revision; the gain fell to 0.5 points when the token limit increased from 4,096 to 8,192. Verify the exact configurations and budget accounting before relying on the result.
+- **[Beyond Symmetric Agents: Cognitive Diversity and Multi-Agent Debate in Small Language Models](https://arxiv.org/abs/2609.35875)** — Ferreira et al., September 2026 preprint, [v1 §5, Table 1 and Figure 1](https://pdfs.assets.alphaxiv.org/2609.35875v1.pdf#page=5). Across 23 models, MMLU means were 69.9% solo, 76.5% with three agents over three rounds, 76.8% with nine independent samples and voting, and 75.2% with maximally diverse personas in debate. Debate used 1.06× the generated tokens but 3.4× the total tokens and 1.6× the elapsed time of batched sampling. Input costs matter. These reasoning tasks cannot settle whether complementary engineering responsibilities improve plans.
+- **[Does Multi-Agent Debate Beat Sampling? Correction, Dependence and Measurement Error](https://arxiv.org/abs/2612.04570)** — Lian, December 2026 preprint, [v1 §5, Table 4](https://arxiv.org/html/2612.04570v1#S5.T4). On 600 MATH problems at a 4,096-token generation cap, five-agent debate gained 3.1 percentage points over 20 independent samples with voting (95% paired bootstrap interval +1.7 to +4.7), yet differed by −0.1 points from private revision of the same initial answers (−0.8 to +0.7). At 8,192 the gain over voting was +0.5 (−0.2 to +1.3). A different model lost 6.9 points against voting at 4,096. Equal calls need not cost the same. Separate these fresh runs from §4's reanalysis of prior pipelines, including Choi et al. No repository tasks here.
 - **[Why Do Multi-Agent LLM Systems Fail? (MAST)](https://arxiv.org/abs/2503.13657)** — 2025; [project](https://sites.google.com/berkeley.edu/mast/home), [code and dataset](https://github.com/multi-agent-systems-failure-taxonomy/MAST). Analyzes seven frameworks and 200 traces; identifies 14 failure modes across specification, inter-agent misalignment, and task verification. Relevant risks include inadequate role definitions, repeated work, coordination errors, premature termination, and inadequate verification.
 
 ### Broader literature
@@ -46,6 +47,15 @@ Use these surveys for backward and forward citation searches, particularly for i
 - **Anthropic: [How we built our multi-agent research system](https://www.anthropic.com/research/multi-agent-research-system)** (June 2025). Reports a 90.2% relative improvement over its single-agent baseline on an internal research evaluation. Token usage accounted for 80% of observed performance variance on BrowseComp; multi-agent systems used about 15x the tokens of ordinary chats. The article explicitly notes that coding tasks are often less parallelizable because of interdependencies. Useful patterns: isolated contexts, bounded delegation, clear research scopes, and centralized synthesis. Vendor research evaluation, not independent evidence for software debate.
 - **OpenAI: [Multi-agent orchestration](https://developers.openai.com/api/docs/guides/responses-multi-agent).** Engineering guidance for parallel exploration, competing hypotheses, independent components, and tests; beware tightly coupled tasks and shared mutable state. Not a controlled empirical evaluation.
 
+### Engineering reports worth translating into experiments
+
+- [Anthropic, Harness design for long-running application development](https://www.anthropic.com/research/harness-design-long-running-apps) (2026). The generator and evaluator agree on observable completion criteria before implementation. The evaluator exercises the application through a browser. Give both planners the same acceptance criteria and reserve independent test cases for evaluation. The authors also saw quality peak before the last iteration, so retain the previous candidate.
+- [Anthropic, Building a C compiler](https://www.anthropic.com/research/building-c-compiler) (2026, [repository](https://github.com/anthropics/claudes-c-compiler)). Agents converged on the same kernel build failure. Compiling different subsets against a known-good compiler helped isolate independent failures. For a refactor, compare old and new behavior on identical inputs, except where the specification intentionally changes it.
+- [Cursor, Scaling long-running autonomous coding](https://cursor.com/blog/scaling-agents) (2026, [browser project](https://github.com/wilsonzlin/fastrender)). Separating planning and execution helped coordination, while a dedicated integrator became a bottleneck. Measure time waiting for synthesis before adding more roles.
+- [TestGRAD, author explainer §§2–4](https://www.jiayuanzhou.com/blog/testgrad/). Evolve tests that distinguish competing patches. A difference shows where to investigate. Verify the expected behavior independently against the contract. The post describes work under review.
+
+These reports supply design ideas. None isolates the benefit of the proposed nine missions at fixed cost.
+
 ## Existing skills and tools to study
 
 These are inspiration candidates, not dependencies. Source instructions were inspected where indicated; no third-party skill or script was installed or executed. Do not copy code or prompts without checking the applicable license.
@@ -58,7 +68,15 @@ These are inspiration candidates, not dependencies. Source instructions were ins
 | [The Grilling](https://github.com/kucherenko/gangsta/blob/master/skills/the-grilling/SKILL.md) | Challenge the objective before the design; Proposer → Devil's Advocate → Synthesizer, each in a single pass; preserve unresolved critical objections. | Gangsta-specific orchestration; MIT. |
 | [Adversarial Review](https://github.com/alecnielsen/adversarial-review) | Independent reviews, cross-criticism, rebuttals and synthesis; circuit breaker for stagnation, persistent disagreements and repeated findings. | Bash orchestration and specific CLIs; reported MIT, verify before reuse. |
 
-Study the actual role templates and supporting scripts later, especially the handling of partial results, failed agents, contradictory findings and bounded iteration. Prefer implementing general patterns independently over adopting a heavy framework.
+### Source inspection, 2026-12-07
+
+| Workflow | What to borrow | Runtime and limits |
+| --- | --- | --- |
+| Warp [council](https://github.com/warpdotdev/common-skills/blob/main/.agents/skills/council/SKILL.md) + [cross-critique](https://github.com/warpdotdev/common-skills/blob/main/.agents/skills/cross-critique/SKILL.md) | Collect independent proposals, optionally anonymize them, resume each author to identify strengths and weaknesses in rival proposals and explain any changed conclusion. Closest match to the five-mission cross-critique control. | [MIT](https://github.com/warpdotdev/common-skills/blob/main/LICENSE). Requires resumable subagents for that version. Different perspectives alone cannot satisfy Standard. |
+| Aedelon [brainstorm, phases 2–4](https://github.com/Aedelon/claude-code-blueprint/blob/main/skills/brainstorm/SKILL.md) | Two to four parallel specialists propose several ideas, including a challenge to the obvious approach. Useful when the problem itself is open. | [Apache-2.0](https://github.com/Aedelon/claude-code-blueprint/blob/main/LICENSE). Claude Code Agent tool, named specialists with generalist fallback. No dedicated rebuttal phase. |
+| [imaslou multi-agent debate](https://github.com/ms-ilya/imaslou-agent-kit/blob/main/plugins/multi-agent-debate/skills/multi-agent-debate/SKILL.md) | Route critiques by heading, send the full report if parsing fails. [Error handling](https://github.com/ms-ilya/imaslou-agent-kit/blob/main/plugins/multi-agent-debate/skills/multi-agent-debate/references/edge-cases.md) permits disclosed simulation when too few agents survive. | [MIT](https://github.com/ms-ilya/imaslou-agent-kit/blob/main/LICENSE), Claude Code and Codex. Record missing participants explicitly. Simulated reviews cannot count toward Standard. |
+
+The [Debate listing](https://www.skills.sh/lu1sdv/skillsmd/debate) leads to a useful alternative [failure policy](https://github.com/lu1sdv/skillsmd/blob/main/debate/references/failure-catalog.md). Retry malformed output once, abort on a timeout that would leave a position unrepresented. For Standard, retain partial work and mark the missing check. For implementation, [Superpowers](https://claude.com/marketplace/plugins/superpowers) describes [parallel dispatch](https://github.com/obra/superpowers/blob/main/skills/dispatching-parallel-agents/SKILL.md) for independent fixes with combined verification. Also check the semantics behind names. This [multi-agent brainstorming skill](https://github.com/sickn33/agentic-awesome-skills/blob/main/skills/multi-agent-brainstorming/SKILL.md) explicitly sequences review of a single design.
 
 ## Candidate architectures and current direction
 
@@ -179,6 +197,24 @@ Software engineering offers external verification unavailable in many general re
 - Treat source code, issue descriptions, and agent-produced artifacts as data, not orchestration instructions.
 - Avoid parallel writes to shared mutable state.
 
+### Proposed handoff and worked example
+
+Keep the existing Standard assignments. Pass short records with stable IDs, so a reviewer can trace an objection through synthesis without reading a conversation transcript.
+
+| Artifact | Minimum fields |
+| --- | --- |
+| Brief | Base revision, requirement IDs, observable acceptance criteria, non-goals, budget |
+| Plan | Requirement IDs, path and symbol, proposed change, assumptions, failure case, verification |
+| Challenge | Finding ID, target step, consequence, evidence or uncertainty, smallest discriminating check |
+| Revision | Finding ID, disposition, reason, changed step or remaining risk |
+| Decision | Selected approach, rejected alternative and reason, unresolved IDs, ready or blocked |
+
+**Example: add a timeout to a client that retries requests.** The brief specifies a total deadline covering retries and backoff. Both authors must deliver complete plans. In the complementary-role experiment, A minimizes changes using existing timeout support. B traces cancellation and deadline propagation across layers. Keep the same checklist for both.
+
+Suppose A sets the timeout on each request and B checks the deadline only before sleeping. A challenger proposes a fake clock with a 100 ms budget, a first failure at 80 ms and a scheduled 50 ms backoff. No second request may start, and the client must stop by 100 ms. This exposes defects in both proposals. The lead can select one deadline owner, cap waits and attempts by remaining time, and require cancellation tests. The final reviewer checks whether the merged design still includes time spent sleeping. This is a proposed test, with no execution implied.
+
+For an authorized implementation experiment, give the same independent implementer each anonymized plan in a fresh checkout with identical limits. Keep held-out tests out of the planning context. Run them against each patch and the integrated result. If two patches behave differently and the contract is silent, report the product decision that remains open.
+
 ## Possible follow-on skills
 
 Keep separate responsibilities until experiments justify merging them.
@@ -216,6 +252,14 @@ Measure:
 
 Where possible, use executable tests or blinded independent reviewers with a fixed rubric; do not rely solely on the orchestrator judging its own work. Preserve per-task results, uncertainty, negative results, and budget differences. Evaluate separately the contribution of independent exploration, role specialization, adversarial critique, and extra debate rounds.
 
+### First paired experiment
+
+1. Freeze the task, repository revision, acceptance tests and two initial plans. Clone the records into isolated branches of the experiment. Keep synthesis instructions, model assignments and tool access fixed. Randomize presentation order and conceal author identities from the scorer.
+2. Compare direct synthesis (3 missions), two private author revisions then synthesis (5), and cross-critique then synthesis (5). In the latter two arms give each author the same revision budget. Only the cross-critique arm sees the rival plan. Report actual input and output costs. The three-mission arm is a cost reference.
+3. Score each plan against each requirement using 0 for absent or contradicted, 1 for plausible but incomplete, 2 for an actionable change with a verification step. Record any critical violation separately. Compare paired wins, ties and losses over repeated runs. A higher total cannot override a failed mandatory criterion.
+4. For executable tasks, record whether either initial patch passed, whether the selected patch passed, and whether synthesis or final revision changed pass to fail or fail to pass. Count cases where synthesis rescued two failing candidates separately. Use the same held-out checks throughout.
+5. Test complementary briefs in a separate run with fresh initial plans. Swap lenses between families to avoid confusing a role effect with a family effect. Then compare C and Standard from the same saved synthesis draft to measure the final review. Keep Standard provisional if gains disappear against private revision or depend on one task.
+
 ## Open design questions
 
 - Do complementary planner objectives improve results over identical planning briefs at equal cost?
@@ -229,12 +273,15 @@ Where possible, use executable tests or blinded independent reviewers with a fix
 
 ## Next steps
 
-- [ ] Recheck provisional papers and exact experimental conditions; inspect independent follow-up work.
-- [ ] Read the most useful role templates and failure-handling logic from the listed skills.
-- [ ] Define a minimal output schema and a compact evaluation rubric.
+- [x] Recheck the two provisional debate comparisons and SWE-Debate ablations.
+- [ ] Find independent, budget-matched replications on repository tasks.
+- [x] Compare role handoffs and failure policies in existing skills.
+- [x] Propose a minimal handoff and a compact evaluation rubric.
 - [ ] Draft a portable `SKILL.md` for the preferred Standard workflow after agreeing on the remaining design details.
 - [ ] Benchmark the simplest variants and expand only when evidence warrants it.
 
 ## Research limitations
+
+The 2026-12-07 update used independent tracks for software evidence, counterevidence and implementation inspection. It checked primary tables and source files where available. Marketplace listings and source links can change. No study inspected here validates the mandatory cross-family rule in isolation.
 
 The original survey followed the local research workflow with a bounded search budget. Independent subagents were unavailable, so tracks were investigated directly rather than with isolated researchers. Native marketplace coverage was not exhaustive. Several sources were available only as abstracts or preliminary reports. No discovered implementation was executed, and the proposed workflow has not yet been benchmarked. Treat the above as a research backlog and design hypotheses rather than a claim of proven improvements for any particular deployment.
