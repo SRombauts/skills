@@ -1,0 +1,117 @@
+"""Summarize blind grades, hard failures and runtime costs by model and language."""
+import argparse
+import json
+from collections import Counter, defaultdict
+from pathlib import Path
+from statistics import median
+
+from blind import LABELS
+from manifest import VARIANTS, digest
+from run import requests, validated_results
+
+
+def summarize(rows, manifest, keys, grades):
+    jobs = list(requests(manifest["suite"]))
+    results = validated_results(rows, manifest, jobs)
+    remaining = {(case, model) for (case, model, _), row in results.items()
+                 if row["category"] != "negative"}
+    by_group = {}
+    fingerprint = digest(manifest)
+    for key in keys:
+        case_model = key["id"], key["model"]
+        labels = key["variants"]
+        group = key["group"]
+        if (group in by_group or case_model not in remaining
+                or key["manifest_sha256"] != fingerprint
+                or set(labels) != set(LABELS) or set(labels.values()) != set(VARIANTS)):
+            raise ValueError(f"Unknown, duplicate or stale key: {group}")
+        remaining.remove(case_model)
+        by_group[group] = key
+    if remaining:
+        raise ValueError("Incomplete grading key")
+
+    observations = defaultdict(list)
+    comparisons = defaultdict(Counter)
+    for grade in grades:
+        group = grade["group"]
+        key = by_group.pop(group, None)
+        ranks = grade["ranks"]
+        if (key is None or not isinstance(ranks, dict) or set(ranks) != set(LABELS)
+                or any(rank is not None and (type(rank) is not int or not 1 <= rank <= 4)
+                       for rank in ranks.values())):
+            raise ValueError(f"Unknown, duplicate or invalid grade: {group}")
+        case, model = key["id"], key["model"]
+        by_variant = {variant: ranks[label] for label, variant in key["variants"].items()}
+        for variant, rank in by_variant.items():
+            row = results[case, model, variant]
+            if row["literals_ok"] is False and rank is not None:
+                raise ValueError(f"Grade accepts damaged literal: {group}/{variant}")
+            observations[model, row["language"], variant].append((row, rank))
+        candidate = by_variant["candidate"]
+        row = results[case, model, "candidate"]
+        partition = (row["category"] if row["category"] in ("clean", "draft")
+                     else "rewrite")
+        for variant in VARIANTS:
+            if variant == "candidate":
+                continue
+            other = by_variant[variant]
+            counts = comparisons[model, row["language"], partition, variant]
+            if candidate is None or other is None:
+                outcome = ("both_invalid" if candidate is None and other is None else
+                           "candidate_invalid" if candidate is None else "other_invalid")
+            else:
+                outcome = "win" if candidate < other else "loss" if candidate > other else "tie"
+            counts[outcome] += 1
+    if by_group:
+        raise ValueError("Incomplete grades")
+
+    variants = []
+    for (model, language, variant), records in sorted(observations.items()):
+        rows = [row for row, _ in records]
+        variants.append(dict(model=model, language=language, variant=variant, cases=len(rows),
+                             invalid=sum(rank is None for _, rank in records),
+                             literal_failures=sum(row["literals_ok"] is False for row in rows),
+                             clean_controls=sum(row["clean_changed"] is not None for row in rows),
+                             clean_changed=sum(row["clean_changed"] is True for row in rows),
+                             activation_failures=sum(not row["activation_ok"] for row in rows),
+                             routing_failures=sum(not row["routing_ok"] for row in rows),
+                             input_tokens=sum(row["input_tokens"] for row in rows),
+                             output_tokens=sum(row["output_tokens"] for row in rows),
+                             model_calls=sum(row["model_calls"] for row in rows),
+                             reasoning_tokens=(sum(row["reasoning_tokens"] for row in rows)
+                                               if all(row["reasoning_tokens"] is not None
+                                                      for row in rows) else None),
+                             median_seconds=median(row["seconds"] for row in rows)))
+    outcomes = ("win", "tie", "loss", "candidate_invalid", "other_invalid", "both_invalid")
+    return dict(manifest_sha256=fingerprint, suite=manifest["suite"], variants=variants,
+                negative_checks=[dict(id=row["id"], model=row["model"], output=row["output"],
+                                      activation_ok=row["activation_ok"], routing_ok=row["routing_ok"],
+                                      skill_activated=row["skill_activated"],
+                                      languages_read=row["languages_read"],
+                                      input_tokens=row["input_tokens"], output_tokens=row["output_tokens"],
+                                      model_calls=row["model_calls"], seconds=row["seconds"])
+                                 for row in results.values() if row["category"] == "negative"],
+                comparisons=[dict(model=m, language=lang, partition=p, other=v,
+                                  **{outcome: counts[outcome] for outcome in outcomes})
+                             for (m, lang, p, v), counts in sorted(comparisons.items())])
+
+
+def load_lines(path):
+    with path.open(encoding="utf-8") as source:
+        return list(map(json.loads, source))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("run_directory", type=Path)
+    parser.add_argument("key", type=Path)
+    parser.add_argument("grades", type=Path)
+    args = parser.parse_args()
+    manifest = json.loads((args.run_directory / "manifest.json").read_text(encoding="utf-8"))
+    report = summarize(load_lines(args.run_directory / "results.jsonl"), manifest,
+                       load_lines(args.key), load_lines(args.grades))
+    print(json.dumps(report, indent=2, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()
