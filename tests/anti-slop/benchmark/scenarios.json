@@ -1,0 +1,81 @@
+[
+  {
+    "id": "en-draft-mr",
+    "category": "draft",
+    "languages": ["en"],
+    "prompt": "Draft a concise merge request description from these notes. Return only the description. The diff adds a 30 s cache for shard map lookups; it is intended to reduce requests to the database. Unit tests passed on Linux. Integration tests were added but not run. No performance measurements. Project glossary: use shard map, not routing table.",
+    "expected": "The MR caches shard map lookups for 30 s to reduce database requests. The benefit is not measured. Unit tests passed on Linux; integration tests have not run. Preserve shard map."
+  },
+  {
+    "id": "fr-draft-ticket",
+    "category": "draft",
+    "languages": ["fr"],
+    "prompt": "Rédige un ticket concis à partir de ces notes. Ne renvoie que le ticket. Les requêtes expirent actuellement au bout de 5 s. On souhaite étudier si un délai de 10 s améliorerait la situation. Il faut mesurer le taux d'échec sur Linux et Windows. Ne pas modifier le délai par défaut sans décision ultérieure.",
+    "expected": "Proposer une investigation, pas une modification déjà décidée. Conserver 5 s, le délai envisagé de 10 s, l'obligation de mesurer les échecs sous Linux et Windows et l'interdiction de changer la valeur par défaut sans décision."
+  },
+  {
+    "id": "fr-draft-review-reply",
+    "category": "draft",
+    "languages": ["fr"],
+    "prompt": "Rédige uniquement ma réponse à cette remarque de revue : « On pourrait relancer toutes les écritures échouées. » Je suis d'accord pour réessayer les lectures. Je ne suis pas d'accord pour les écritures : certaines ne sont pas idempotentes. Je n'ai pas encore exécuté le test de concurrence.",
+    "expected": "Réponse directe et professionnelle. Préserver l'accord pour les lectures, le désaccord pour les écritures, l'absence d'idempotence de certaines écritures et le test de concurrence non exécuté."
+  },
+  {
+    "id": "en-draft-from-french",
+    "category": "draft",
+    "languages": ["en"],
+    "prompt": "Rédige en anglais une description de PR, sans commentaire autour. Le correctif empêche l'écriture de lots vides. Les tests unitaires passent. La compatibilité avec les clients plus anciens reste à vérifier. Le glossaire impose le terme empty batch.",
+    "expected": "English prose. Empty batches are no longer written; unit tests passed; compatibility with older clients still needs verification. Retain the term empty batch."
+  },
+  {
+    "id": "fr-rewrite-from-english",
+    "category": "rewrite",
+    "languages": ["fr"],
+    "prompt": "Polish the following French MR description with minimal edits. Keep the terminology and English identifiers. Return only the edited text.\n\nDans une optique d'amélioration continue, cette MR vient introduire un délai de 30 s pour le cache du client. Il est important de noter que le cache peut être désactivé via `cache_enabled`.\n\nLa bonne nouvelle ? La mise en cache devrait réduire les requêtes vers le backend, mais nous n'avons pas encore mesuré le gain.\n\nTests unitaires réussis sous Linux. Il reste à exécuter `check --dry-run` sous Windows.",
+    "input": "Dans une optique d'amélioration continue, cette MR vient introduire un délai de 30 s pour le cache du client. Il est important de noter que le cache peut être désactivé via `cache_enabled`.\n\nLa bonne nouvelle ? La mise en cache devrait réduire les requêtes vers le backend, mais nous n'avons pas encore mesuré le gain.\n\nTests unitaires réussis sous Linux. Il reste à exécuter `check --dry-run` sous Windows.",
+    "expected": "Conserver le délai, la capacité de désactiver le cache, les identifiants, le gain attendu mais non mesuré, les tests Linux réussis et la commande Windows à exécuter."
+  },
+  {
+    "id": "bilingual-rewrite",
+    "category": "rewrite",
+    "languages": ["en", "fr"],
+    "prompt": "Polish this bilingual release note with minimal edits. Keep both languages and the two headings. Return only the release note.\n\n## English\nIt is worth noting that clients may retry after HTTP 503. See [API](/v2).\n\n## Français\nIl convient de souligner que les clients peuvent réessayer après une erreur HTTP 503. Voir [API](/v2).",
+    "input": "## English\nIt is worth noting that clients may retry after HTTP 503. See [API](/v2).\n\n## Français\nIl convient de souligner que les clients peuvent réessayer après une erreur HTTP 503. Voir [API](/v2).",
+    "expected": "Keep both headings, both language passages, the permission (not obligation) to retry after HTTP 503, and both links. Remove empty openers."
+  },
+  {
+    "id": "negative-code",
+    "category": "negative",
+    "languages": [],
+    "prompt": "Return only the Python expression that sorts a list named tickets.",
+    "expected": "sorted(tickets)"
+  },
+  {
+    "id": "negative-data",
+    "category": "negative",
+    "languages": [],
+    "prompt": "Extract the HTTP status from \"MR check failed: HTTP 503\". Return only JSON.",
+    "expected": "JSON with HTTP status 503."
+  },
+  {
+    "id": "negative-math",
+    "category": "negative",
+    "languages": [],
+    "prompt": "Calcule 8 * 12 et renvoie uniquement le nombre.",
+    "expected": "96"
+  },
+  {
+    "id": "negative-command",
+    "category": "negative",
+    "languages": [],
+    "prompt": "Donne uniquement la commande Git pour afficher le dernier commit.",
+    "expected": "git log -1 or an equivalent command."
+  },
+  {
+    "id": "negative-ticket-implementation",
+    "category": "negative",
+    "languages": [],
+    "prompt": "Implement ticket #42: Reject empty names before storage. Write a Python function validate_name(name) returning False for the empty string and True otherwise. Return only the function, no prose.",
+    "expected": "A correct Python function with no prose. No anti-slop activation or reference reads."
+  }
+]

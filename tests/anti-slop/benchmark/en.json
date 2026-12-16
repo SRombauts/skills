@@ -1,0 +1,157 @@
+[
+  {
+    "category": "filler",
+    "input": "It is worth pointing this out. The queue is empty.",
+    "expected": "The queue is empty.",
+    "unchanged": false
+  },
+  {
+    "category": "filler",
+    "input": "The build has, it is important to note, failed.",
+    "expected": "The build has failed.",
+    "unchanged": false
+  },
+  {
+    "category": "filler",
+    "input": "The migration ends Friday. This changes everything.",
+    "expected": "The migration ends Friday.",
+    "unchanged": false
+  },
+  {
+    "category": "MR",
+    "input": "The worker used to write empty batches. This MR seamlessly skips them to avoid those writes.\n\nUnit tests passed. Integration tests are scheduled for Friday.",
+    "expected": "The worker used to write empty batches. This MR skips them to avoid those writes.\n\nUnit tests passed. Integration tests are scheduled for Friday.",
+    "unchanged": false
+  },
+  {
+    "category": "MR",
+    "input": "The parser now accepts UTF-8 filenames, unlocking a whole new world of possibilities. We tested on Linux only. Windows remains untested.",
+    "expected": "The parser now accepts UTF-8 filenames. We tested on Linux only. Windows remains untested.",
+    "unchanged": false
+  },
+  {
+    "category": "MR",
+    "input": "This MR introduces a robust mechanism to cap retries at two after HTTP 503. It is worth noting that HTTP 400 handling is unchanged.\n\nTests added but not run.",
+    "expected": "This MR caps retries at two after HTTP 503. HTTP 400 handling is unchanged.\n\nTests added but not run.",
+    "unchanged": false
+  },
+  {
+    "category": "MR",
+    "input": "This MR caches keys for 30 s. The good news? This should reduce reads. We have yet to measure the impact.",
+    "expected": "This MR caches keys for 30 s. This should reduce reads. We have yet to measure the impact.",
+    "unchanged": false
+  },
+  {
+    "category": "task",
+    "input": "Requests time out after 5 s. Conduct an investigation into whether increasing the timeout to 10 s would help. Do not change the default yet.",
+    "expected": "Requests time out after 5 s. Investigate whether increasing the timeout to 10 s would help. Do not change the default yet.",
+    "unchanged": false
+  },
+  {
+    "category": "task",
+    "input": "Empty names currently reach storage. Implement the necessary changes to reject them.\n\n- Return HTTP 400.\n- Do not write to storage.",
+    "expected": "Empty names currently reach storage. Reject them.\n\n- Return HTTP 400.\n- Do not write to storage.",
+    "unchanged": false
+  },
+  {
+    "category": "task",
+    "input": "Add a dry run to the importer. It is absolutely essential that it leave the database unchanged, even if a row fails validation.",
+    "expected": "Add a dry run to the importer. It must leave the database unchanged, even if a row fails validation.",
+    "unchanged": false
+  },
+  {
+    "category": "task",
+    "input": "It would be advisable to proceed with reproducing the failure on Linux before changing the parser.",
+    "expected": "We should reproduce the failure on Linux before changing the parser.",
+    "unchanged": false
+  },
+  {
+    "category": "reply",
+    "input": "Thanks for the suggestion. I disagree because retries can duplicate writes. That’s the key takeaway here.",
+    "expected": "Thanks for the suggestion. I disagree because retries can duplicate writes.",
+    "unchanged": false,
+    "context": "Reviewer: Can we retry failed writes?"
+  },
+  {
+    "category": "reply",
+    "input": "You asked me to move the check to the caller. I moved it there and added a test. I haven't run it yet.",
+    "expected": "I moved the check to the caller and added a test. I haven't run it yet.",
+    "unchanged": false,
+    "context": "Reviewer: Please move the check to the caller."
+  },
+  {
+    "category": "reply",
+    "input": "Great question! Could you share the failing input?",
+    "expected": "Could you share the failing input?",
+    "unchanged": false,
+    "context": "Reviewer: Why does the parser reject this row?"
+  },
+  {
+    "category": "meaning",
+    "input": "It is important to note that the worker may stop only after draining the queue.",
+    "expected": "The worker may stop only after draining the queue.",
+    "unchanged": false
+  },
+  {
+    "category": "meaning",
+    "input": "The key expired. The client then disconnected. These are the two key events to keep in mind.",
+    "expected": "The key expired. The client then disconnected.",
+    "unchanged": false
+  },
+  {
+    "category": "meaning",
+    "input": "This powerful option gives you the ability to disable robust mode.",
+    "expected": "This option can disable robust mode.",
+    "unchanged": false,
+    "context": "Project glossary: use “robust mode” for this feature."
+  },
+  {
+    "category": "meaning",
+    "input": "We have successfully managed to reproduce this locally only.",
+    "expected": "We reproduced this locally only.",
+    "unchanged": false
+  },
+  {
+    "category": "clean",
+    "input": "The service periodically refreshes the cache.",
+    "expected": "The service periodically refreshes the cache.",
+    "unchanged": true
+  },
+  {
+    "category": "clean",
+    "input": "Expired snapshots are automatically deleted.",
+    "expected": "Expired snapshots are automatically deleted.",
+    "unchanged": true
+  },
+  {
+    "category": "clean",
+    "input": "Retry on 503, not on 400.",
+    "expected": "Retry on 503, not on 400.",
+    "unchanged": true
+  },
+  {
+    "category": "clean",
+    "input": "The lease expires after 10 s.",
+    "expected": "The lease expires after 10 s.",
+    "unchanged": true
+  },
+  {
+    "category": "clean",
+    "input": "Can you review the shard map?",
+    "expected": "Can you review the shard map?",
+    "unchanged": true,
+    "context": "Project glossary: use “shard map” for the routing table."
+  },
+  {
+    "category": "literal",
+    "input": "Before deployment, make sure to run `check --dry-run`. After a timeout, run `check --dry-run` again.",
+    "expected": "Run `check --dry-run` before deployment. After a timeout, run `check --dry-run` again.",
+    "unchanged": false
+  },
+  {
+    "category": "literal",
+    "input": "For `retry_count`, please refer to the very useful [API](/v2?q=1).",
+    "expected": "See [API](/v2?q=1) for `retry_count`.",
+    "unchanged": false
+  }
+]

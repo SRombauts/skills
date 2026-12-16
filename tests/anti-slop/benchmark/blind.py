@@ -1,0 +1,47 @@
+"""Prepare anonymous four-way review groups and a separate grading key."""
+import argparse
+import json
+import random
+from pathlib import Path
+
+from manifest import VARIANTS, digest
+from run import requests, validated_results
+
+LABELS = "ABCD"
+
+
+def groups(rows, manifest, rng):
+    jobs = list(requests(manifest["suite"]))
+    results = validated_results(rows, manifest, jobs)
+    comparisons = [(j["id"], j["model"]) for j, _ in jobs if j["variant"] == "candidate"
+                   and j["category"] != "negative"]
+    rng.shuffle(comparisons)
+    for case, model in comparisons:
+        variants = dict(zip(LABELS, rng.sample(VARIANTS, len(VARIANTS))))
+        job = results[case, model, "candidate"]
+        group = f"{rng.getrandbits(128):032x}"
+        public = dict(group=group, prompt=job["prompt"],
+                      outputs={label: results[case, model, variant]["output"]
+                               for label, variant in variants.items()})
+        private = dict(group=group, id=case, model=model, variants=variants,
+                       manifest_sha256=digest(manifest))
+        yield public, private
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("run_directory", type=Path)
+    parser.add_argument("review_directory", type=Path)
+    args = parser.parse_args()
+    manifest = json.loads((args.run_directory / "manifest.json").read_text(encoding="utf-8"))
+    with (args.run_directory / "results.jsonl").open(encoding="utf-8") as source:
+        records = list(groups(map(json.loads, source), manifest, random.SystemRandom()))
+    args.review_directory.mkdir()
+    for index, name in enumerate(("groups.jsonl", "key.jsonl")):
+        with (args.review_directory / name).open("x", encoding="utf-8") as dest:
+            for record in records:
+                print(json.dumps(record[index], ensure_ascii=False), file=dest)
+
+
+if __name__ == "__main__":
+    main()

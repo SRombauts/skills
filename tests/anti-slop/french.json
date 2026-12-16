@@ -1,0 +1,77 @@
+[
+  {
+    "input": "Il convient de noter que le service peut redémarrer.",
+    "expected": "Le service peut redémarrer.",
+    "unchanged": false
+  },
+  {
+    "input": "Le cache a expiré. Le client a ensuite relancé la requête.",
+    "expected": "Le cache a expiré. Le client a ensuite relancé la requête.",
+    "unchanged": true
+  },
+  {
+    "input": "Ce paramètre permet de désactiver le cache.",
+    "expected": "Ce paramètre permet de désactiver le cache.",
+    "unchanged": true
+  },
+  {
+    "input": "Le service ne peut démarrer que si le certificat est valide.",
+    "expected": "Le service ne peut démarrer que si le certificat est valide.",
+    "unchanged": true
+  },
+  {
+    "input": "Le contrôleur vérifie périodiquement l’état du cluster.",
+    "expected": "Le contrôleur vérifie périodiquement l’état du cluster.",
+    "unchanged": true
+  },
+  {
+    "input": "Je vais être très clair. Le problème ? Le client relance la requête trop tôt.",
+    "expected": "Le client relance la requête trop tôt.",
+    "unchanged": false
+  },
+  {
+    "input": "Merci de procéder à la vérification de `etat_cache` avant 14 h.",
+    "expected": "Merci de vérifier `etat_cache` avant 14 h.",
+    "unchanged": false
+  },
+  {
+    "input": "Peux-tu vérifier si le journal affiche « Echec de la requete » ?",
+    "expected": "Peux-tu vérifier si le journal affiche « Echec de la requete » ?",
+    "unchanged": true
+  },
+  {
+    "input": "Le client accepte IPv6, mais pas IPv4.",
+    "expected": "Le client accepte IPv6, mais pas IPv4.",
+    "unchanged": true
+  },
+  {
+    "input": "La bonne nouvelle ? Le délai est passé de 5 s à 2 s.",
+    "expected": "Le délai est passé de 5 s à 2 s.",
+    "unchanged": false
+  },
+  {
+    "input": "Il est important de noter que cette modification pourrait réduire la latence.",
+    "expected": "Cette modification pourrait réduire la latence.",
+    "unchanged": false
+  },
+  {
+    "input": "Vous pouvez relancer `deploy --dry-run` après le délai de 30 s.",
+    "expected": "Vous pouvez relancer `deploy --dry-run` après le délai de 30 s.",
+    "unchanged": true
+  },
+  {
+    "input": "Le service peut redemarrer apres un echec.",
+    "expected": "Le service peut redémarrer après un échec.",
+    "unchanged": false
+  },
+  {
+    "input": "Verifiez le parametre `delai_requete`.",
+    "expected": "Vérifiez le paramètre `delai_requete`.",
+    "unchanged": false
+  },
+  {
+    "input": "Cochez la case Supporter IPv6.",
+    "expected": "Cochez la case Supporter IPv6.",
+    "unchanged": true
+  }
+]

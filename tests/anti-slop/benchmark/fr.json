@@ -1,0 +1,157 @@
+[
+  {
+    "category": "filler",
+    "input": "Il convient de le souligner. La file est vide.",
+    "expected": "La file est vide.",
+    "unchanged": false
+  },
+  {
+    "category": "filler",
+    "input": "La compilation, il faut bien le souligner, a échoué.",
+    "expected": "La compilation a échoué.",
+    "unchanged": false
+  },
+  {
+    "category": "filler",
+    "input": "La migration se termine vendredi. Voilà qui change tout.",
+    "expected": "La migration se termine vendredi.",
+    "unchanged": false
+  },
+  {
+    "category": "MR",
+    "input": "Le traitement écrivait même les lots vides. Cette MR vient les ignorer pour éviter ces écritures.\n\nLes tests unitaires ont réussi. Les tests d’intégration sont prévus vendredi.",
+    "expected": "Le traitement écrivait même les lots vides. Cette MR les ignore pour éviter ces écritures.\n\nLes tests unitaires ont réussi. Les tests d’intégration sont prévus vendredi.",
+    "unchanged": false
+  },
+  {
+    "category": "MR",
+    "input": "L’analyseur prend désormais en charge les noms de fichiers UTF-8, ouvrant ainsi de nouvelles perspectives. Seule la version Linux a été testée. Aucun test sous Windows.",
+    "expected": "L’analyseur prend désormais en charge les noms de fichiers UTF-8. Seule la version Linux a été testée. Aucun test sous Windows.",
+    "unchanged": false
+  },
+  {
+    "category": "MR",
+    "input": "Cette MR met en place un mécanisme robuste permettant de limiter les nouvelles tentatives à deux après une erreur HTTP 503. Il convient de noter que le traitement des erreurs HTTP 400 reste inchangé.\n\nTests ajoutés mais pas encore exécutés.",
+    "expected": "Cette MR permet de limiter les nouvelles tentatives à deux après une erreur HTTP 503. Le traitement des erreurs HTTP 400 reste inchangé.\n\nTests ajoutés mais pas encore exécutés.",
+    "unchanged": false
+  },
+  {
+    "category": "MR",
+    "input": "Cette MR conserve les clés en cache pendant 30 s. La bonne nouvelle ? Cela devrait réduire les lectures. Le gain reste à mesurer.",
+    "expected": "Cette MR conserve les clés en cache pendant 30 s, ce qui devrait réduire les lectures. Le gain reste à mesurer.",
+    "unchanged": false
+  },
+  {
+    "category": "task",
+    "input": "Les requêtes expirent au bout de 5 s. Procéder à une étude visant à déterminer si un délai de 10 s serait utile. Ne pas modifier la valeur par défaut pour l’instant.",
+    "expected": "Les requêtes expirent au bout de 5 s. Vérifier si un délai de 10 s serait utile. Ne pas modifier la valeur par défaut pour l’instant.",
+    "unchanged": false
+  },
+  {
+    "category": "task",
+    "input": "Les noms vides sont actuellement enregistrés. Mettre en œuvre les modifications nécessaires afin de les refuser.\n\n- Renvoyer HTTP 400.\n- Ne rien enregistrer.",
+    "expected": "Les noms vides sont actuellement enregistrés. Les refuser.\n\n- Renvoyer HTTP 400.\n- Ne rien enregistrer.",
+    "unchanged": false
+  },
+  {
+    "category": "task",
+    "input": "Ajouter un mode simulation à l’import. Il est absolument essentiel de laisser la base intacte, même si une ligne est invalide.",
+    "expected": "Ajouter un mode simulation à l’import. La base doit rester intacte, même si une ligne est invalide.",
+    "unchanged": false
+  },
+  {
+    "category": "task",
+    "input": "Il serait pertinent de procéder à la reproduction de l’échec sous Linux avant de modifier l’analyseur.",
+    "expected": "Il serait pertinent de reproduire l’échec sous Linux avant de modifier l’analyseur.",
+    "unchanged": false
+  },
+  {
+    "category": "reply",
+    "input": "Merci pour la suggestion. Je ne suis pas d’accord car une nouvelle tentative peut dupliquer les écritures. C’est le point essentiel à retenir.",
+    "expected": "Merci pour la suggestion. Je ne suis pas d’accord car une nouvelle tentative peut dupliquer les écritures.",
+    "unchanged": false,
+    "context": "Relecture : Peut-on réessayer en cas d’échec de l’écriture ?"
+  },
+  {
+    "category": "reply",
+    "input": "Tu m’as demandé de déplacer la vérification dans le code appelant. Je l’ai fait et j’ai ajouté un test. Je ne l’ai pas encore lancé.",
+    "expected": "J’ai déplacé la vérification dans le code appelant et ajouté un test. Je ne l’ai pas encore lancé.",
+    "unchanged": false,
+    "context": "Relecture : Peux-tu déplacer la vérification dans le code appelant ?"
+  },
+  {
+    "category": "reply",
+    "input": "Excellente question ! Peux-tu partager l’entrée qui provoque l’échec ?",
+    "expected": "Peux-tu partager l’entrée qui provoque l’échec ?",
+    "unchanged": false,
+    "context": "Relecture : Pourquoi l’analyseur refuse-t-il cette ligne ?"
+  },
+  {
+    "category": "meaning",
+    "input": "Il importe de noter que le processus ne peut s’arrêter qu’après avoir vidé la file.",
+    "expected": "Le processus ne peut s’arrêter qu’après avoir vidé la file.",
+    "unchanged": false
+  },
+  {
+    "category": "meaning",
+    "input": "La clé a expiré. Le client s’est ensuite déconnecté. Voilà les deux événements clés à retenir.",
+    "expected": "La clé a expiré. Le client s’est ensuite déconnecté.",
+    "unchanged": false
+  },
+  {
+    "category": "meaning",
+    "input": "Cette option incontournable vous offre la possibilité de supporter IPv6.",
+    "expected": "Cette option permet de supporter IPv6.",
+    "unchanged": false,
+    "context": "Glossaire du projet : employer « supporter » pour les protocoles réseau."
+  },
+  {
+    "category": "meaning",
+    "input": "Nous sommes parvenus à procéder à la reproduction de ce problème uniquement en local.",
+    "expected": "Nous avons reproduit ce problème uniquement en local.",
+    "unchanged": false
+  },
+  {
+    "category": "clean",
+    "input": "Le service actualise périodiquement le cache.",
+    "expected": "Le service actualise périodiquement le cache.",
+    "unchanged": true
+  },
+  {
+    "category": "clean",
+    "input": "Les instantanés expirés sont automatiquement supprimés.",
+    "expected": "Les instantanés expirés sont automatiquement supprimés.",
+    "unchanged": true
+  },
+  {
+    "category": "clean",
+    "input": "Réessayer en cas de 503, mais pas de 400.",
+    "expected": "Réessayer en cas de 503, mais pas de 400.",
+    "unchanged": true
+  },
+  {
+    "category": "clean",
+    "input": "Le bail expire après 10 s.",
+    "expected": "Le bail expire après 10 s.",
+    "unchanged": true
+  },
+  {
+    "category": "clean",
+    "input": "Peux-tu relire la table de routage ?",
+    "expected": "Peux-tu relire la table de routage ?",
+    "unchanged": true,
+    "context": "Glossaire du projet : utiliser « table de routage » pour « shard map »."
+  },
+  {
+    "category": "literal",
+    "input": "Avant le déploiement, veillez à procéder à l’exécution de `check --dry-run`. Si le délai expire, relancez `check --dry-run`.",
+    "expected": "Exécutez `check --dry-run` avant le déploiement. Si le délai expire, relancez `check --dry-run`.",
+    "unchanged": false
+  },
+  {
+    "category": "literal",
+    "input": "Pour `retry_count`, nous vous invitons à consulter la très utile [API](/v2?q=1).",
+    "expected": "Voir [API](/v2?q=1) pour `retry_count`.",
+    "unchanged": false
+  }
+]
