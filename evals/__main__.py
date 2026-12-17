@@ -1,7 +1,9 @@
 """Run bilingual anti-slop comparisons. Preview unless explicitly executed."""
 import argparse
+import hashlib
 import json
 import random
+import shutil
 import subprocess
 import sys
 import time
@@ -50,6 +52,19 @@ def plan(args):
     return config, jobs
 
 
+def adapter_fingerprint(command):
+    executable = shutil.which(command[0])
+    if executable is None:
+        raise ValueError("Adapter executable not found")
+    path = Path(executable).resolve()
+    checksum = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            checksum.update(chunk)
+    # Arguments may contain sensitive data; do not persist them in plaintext.
+    return digest(dict(command=command, executable=str(path), sha256=checksum.hexdigest()))
+
+
 def execute(args):
     config, jobs = plan(args)
     if not args.execute:
@@ -63,6 +78,8 @@ def execute(args):
     direct = args.mode == "direct"
     if direct == bool(command):
         raise ValueError("Only agent mode requires an adapter command after --")
+    if not direct:
+        config["experiment"]["adapter_sha256"] = adapter_fingerprint(command)
     folder = args.directory
     source = folder / "manifest.json"
     dest = folder / "results.jsonl"

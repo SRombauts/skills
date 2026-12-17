@@ -67,8 +67,11 @@ billed again. Keep results and local settings outside version control.
 
 Use `--mode agent` for discovery, reference reads and tool costs. Supply a
 host-specific executable implementing the [JSON contract](../tests/anti-slop/benchmark/README.md#running-models).
-Set `agent` to the host and version and replace each model's settings with
-the adapter's settings. For example, with your own adapter installed:
+Set `agent` to the host and adapter versions and replace each model's settings with
+the adapter's settings. The manifest binds the adapter command and resolved
+executable contents by hash. Update the version in `agent` whenever scripts,
+modules or dependencies behind that executable change; the runner cannot fingerprint
+the adapter's entire environment. Resume rejects different fingerprints or config. For example, with your own adapter installed:
 
 ```sh
 python3 -m evals run --mode agent --config /tmp/agent.json --models codex \

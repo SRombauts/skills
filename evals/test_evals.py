@@ -127,6 +127,32 @@ print(json.dumps(dict(output='OK', input_tokens=8, output_tokens=1, model_calls=
         self.assertEqual(len(rows), 4)
         self.assertTrue(all(json.loads(r)["routing_ok"] for r in rows))
 
+    def test_agent_resume_checks_adapter_identity(self):
+        adapter = self.config.with_name("adapter")
+        adapter.write_text(
+            "#!/usr/bin/env python3\n"
+            "import json,sys\n"
+            "json.load(sys.stdin)\n"
+            "print(json.dumps(dict(output='OK',input_tokens=8,output_tokens=1,"
+            "model_calls=1,skill_activated=True,languages_read=['fr'])))\n")
+        adapter.chmod(0o700)
+        args = [*self.base, *self.paid, "--mode", "agent", "--cases", "fr-1"]
+        self.cli(*args, "--", adapter)
+        manifest = json.loads((self.folder / "manifest.json").read_text())
+        self.assertRegex(manifest["config"]["experiment"]["adapter_sha256"], r"^[a-f0-9]{64}$")
+        results = self.folder / "results.jsonl"
+        initial = results.read_text().splitlines()
+        results.write_text("\n".join(initial[:-1]) + "\n")
+        self.cli(*args, "--resume", "--", adapter, "changed", fail=True)
+        original = adapter.read_text()
+        adapter.write_text(original + "# changed\n")
+        self.cli(*args, "--resume", "--", adapter, fail=True)
+        self.assertEqual(len(results.read_text().splitlines()), 3)
+        adapter.write_text(original)
+        self.cli(*args, "--resume", "--", adapter)
+        self.assertEqual(len(results.read_text().splitlines()), 4)
+        self.cli("check", self.folder)
+
     def test_truncation(self):
         args = [*self.base, *self.paid, "--cases", "en-1"]
         self.server.truncations.update([1, 4])

@@ -30,8 +30,12 @@ def validate_config(config):
         raise ValueError("Expected named models")
     if "experiment" in config:
         exp = config["experiment"]
-        if set(exp) != {"mode", "variants", "cases", "repeat", "baseline_revision"}:
+        if set(exp) - {"adapter_sha256"} != {"mode", "variants", "cases", "repeat", "baseline_revision"}:
             raise ValueError("Invalid experiment fields")
+        if "adapter_sha256" in exp and (exp["mode"] != "agent"
+                or not isinstance(exp["adapter_sha256"], str)
+                or not re.fullmatch(r"[a-f0-9]{64}", exp["adapter_sha256"])):
+            raise ValueError("Invalid adapter fingerprint")
         variants = exp["variants"]
         if (exp["mode"] not in ("direct", "agent")
                 or not isinstance(variants, list) or "candidate" not in variants
