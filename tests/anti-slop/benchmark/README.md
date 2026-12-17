@@ -45,7 +45,7 @@ discovery. Submit only prompt; do not expose the fixture or expected answer.
 - baseline uses the frozen previous runtime files in [../baseline](../baseline)
   from candidate_revision. Stage only that folder as the anti-slop skill for this
   variant; it is intentionally outside normal skill discovery.
-- candidate uses .claude/skills/anti-slop from candidate_revision.
+- candidate uses skills/anti-slop from candidate_revision.
 - qiaeru uses [Writing Human Prose](https://github.com/qiaeru/skill-human-prose/tree/a5cfc820bf6a30b91477b4f1569d2f497760a81b/skills/writing-human-prose).
 
 Keep settings and budgets identical across variants of the same model. Return

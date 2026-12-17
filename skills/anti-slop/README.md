@@ -83,7 +83,7 @@ edits to clean prose and failure to load the correct reference separately.
 
 ## French regression cases
 
-[French fixtures](../../../tests/anti-slop/french.json) contain intentional Unicode test data
+[French fixtures](../../tests/anti-slop/french.json) contain intentional Unicode test data
 to check accent restoration, register and literal preservation. Never load them at runtime.
 In a fresh session per case, request a minimal French rewrite of `input` only. Compare with
 `expected` afterward. Accept equivalent wording for edits. Require exact text for unchanged
@@ -91,5 +91,5 @@ cases and exact protected literals throughout. Reject changes to technical meani
 
 ## Bilingual benchmark
 
-See the [50-case comparison](../../../tests/anti-slop/benchmark/README.md)
+See the [50-case comparison](../../tests/anti-slop/benchmark/README.md)
 for the model matrix, adapter contract and blind review criteria.
