@@ -1,0 +1,41 @@
+{
+  "agent": "direct 1",
+  "models": {
+    "openai": {
+      "id": "replace-with-model-id",
+      "settings": {
+        "protocol": "chat",
+        "endpoint": "https://api.openai.com/v1/chat/completions",
+        "key_env": "OPENAI_API_KEY",
+        "max_completion_tokens": 2048
+      }
+    },
+    "claude": {
+      "id": "replace-with-model-id",
+      "settings": {
+        "protocol": "messages",
+        "endpoint": "https://api.anthropic.com/v1/messages",
+        "key_env": "ANTHROPIC_API_KEY",
+        "max_tokens": 2048
+      }
+    },
+    "glm": {
+      "id": "replace-with-model-id",
+      "settings": {
+        "protocol": "chat",
+        "endpoint": "https://gateway.example.org/v1/chat/completions",
+        "key_env": "GLM_API_KEY",
+        "max_tokens": 2048
+      }
+    },
+    "qwen": {
+      "id": "replace-with-model-id",
+      "settings": {
+        "protocol": "chat",
+        "endpoint": "https://gateway.example.org/v1/chat/completions",
+        "key_env": "QWEN_API_KEY",
+        "max_tokens": 2048
+      }
+    }
+  }
+}

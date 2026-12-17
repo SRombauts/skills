@@ -1,0 +1,123 @@
+# Anti-slop evaluations
+
+Run from the repository root with Git and Python 3.10+ (standard library).
+The runner uses the [existing bilingual benchmark](../tests/anti-slop/benchmark/README.md).
+Its original scripts and four-way comparison remain available.
+
+## Preview
+
+```sh
+python3 -m evals run --config evals/example.json --models glm qwen
+python3 -m evals run --config evals/example.json --models claude --suite scenarios
+```
+
+Preview validates the selected suite and prints one JSON request per line.
+It needs no keys. The following counts are **per model** for the rewrite suite.
+
+| Profile | Cases | Variants | Trials | Requests |
+|---|---:|---|---:|---:|
+| smoke (default) | 5 | baseline, candidate | 1 | 10 |
+| pr | 15 | baseline, candidate | 2 | 60 |
+| full | 50 | none, baseline, candidate | 3 | 450 |
+
+Use `--cases fr-19 en-24`, `--repeat 2` or `--variants none candidate` to override
+the defaults. Trial numbers appear after # in repeated case IDs.
+`--suite scenarios` uses all six drafting and rewriting tasks plus five
+candidate-only negative controls in agent mode. Profiles still select variants and trials.
+Use separate directories for the two suites.
+
+## Run a model directly
+
+Copy [example.json](example.json) outside the repository. Set the exact model IDs,
+trusted endpoints and generation settings for your deployments. Export the keys in
+the named environment variables. Only put variable names in the config, which is
+saved in full with results. Select models explicitly or run every configured model.
+
+- `chat` expects a Chat Completions endpoint with usage counts, e.g. OpenAI or
+  a compatible GLM or Qwen gateway.
+- `messages` expects Anthropic Messages with usage counts. Set `max_tokens`.
+- Use HTTPS or loopback HTTP. Keep the output cap appropriate to the model's
+  reasoning budget. A truncated answer stops the run.
+
+```sh
+python3 -m evals run --config /tmp/models.json --models glm qwen \
+  --profile pr --baseline origin/main --candidate HEAD \
+  --directory /tmp/compare --execute --limit 120
+python3 -m evals check /tmp/compare
+```
+
+Only committed files are evaluated. The candidate uses `skills/anti-slop` at HEAD
+by default. The baseline uses the frozen copy under `tests/anti-slop/baseline` at
+the candidate revision unless you pass a ref containing `skills/anti-slop`.
+Compare an ablation by committing it on a branch and passing the two refs.
+`none` sends just the user prompt. Direct comparisons supply SKILL.md and both
+references in the system prompt. This measures writing with the full context.
+Activation and routing are unavailable, and actual agent costs may differ.
+
+Execution sends prompts and selected skill text to configured endpoints.
+`--limit` caps the planned request count, including completed requests on resume.
+It is not a monetary cap. Calls run serially. After an interruption repeat the
+same command with `--resume`. The runner checks the manifest, fixtures and saved
+rows before skipping completed jobs. An interrupted, unrecorded call may be
+billed again. Keep results and local settings outside version control.
+
+## Run a coding agent
+
+Use `--mode agent` for discovery, reference reads and tool costs. Supply a
+host-specific executable implementing the [JSON contract](../tests/anti-slop/benchmark/README.md#running-models).
+Set `agent` to the host and version and replace each model's settings with
+the adapter's settings. For example, with your own adapter installed:
+
+```sh
+python3 -m evals run --mode agent --config /tmp/agent.json --models codex \
+  --suite scenarios --directory /tmp/scenarios --execute --limit 17 \
+  -- /absolute/path/to/adapter
+```
+
+Each invocation receives an additional `skill_path` relative to `skill_revision`
+(null for none). Stage that directory alone in a fresh workspace using the
+host's native discovery mechanism. Give the agent only the prompt. Keep fixtures,
+expected answers, repository instructions and prior sessions out of reach.
+Report observed loads and total usage across all calls. A host without traces
+cannot reliably measure activation. The adapter owns isolation and model selection.
+
+## Review and compare
+
+`check` lists damaged literals, edits to clean controls and failed trace checks.
+It cannot verify semantic preservation. For a blind review, run:
+
+```sh
+python3 -m evals blind /tmp/compare /tmp/review
+```
+
+Give a human or an independent agent only `groups.jsonl` and the
+[rubric](judge.py). Keep the key and unblinded checks private. Record one
+JSON line per group with its original group ID and one rank per letter, e.g.
+`{"group":"copy-id","ranks":{"A":1,"B":null}}`. Rank 1 is best, ties are allowed,
+and null rejects invalid answers. Alternatively, send the anonymous groups to a
+separate model (one paid request per group):
+
+```sh
+python3 -m evals judge /tmp/review/groups.jsonl /tmp/grades.jsonl \
+  --config /tmp/models.json --model claude --execute --limit 60
+python3 -m evals report /tmp/compare /tmp/review /tmp/grades.jsonl
+```
+
+Review automated grades before relying on them. Check splits and ties by hand,
+especially for French and factual changes. If a judge accepts damaged literals,
+the report rejects that grade. Inspect the group and correct the grade before
+rerunning the report. Use `--json` for machine-readable results and negative
+control outputs. Judge usage is recorded separately in automated grades.
+
+Compare wins, ties and losses only among valid pairs. Inspect invalid counts,
+clean edits and individual regressions alongside cost for each model and language.
+Repeated trials of one case do not represent independent tasks.
+
+## Offline tests
+
+```sh
+python3 -m unittest discover -s tests/anti-slop/benchmark
+python3 -m unittest evals.test_evals
+```
+
+The integration tests use a loopback HTTP stub and a subprocess stub.
