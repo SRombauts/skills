@@ -1,9 +1,9 @@
 ---
 name: anti-slop
 description: >-
-  Draft, edit or audit English and French prose for tasks, issues, tickets, acceptance criteria,
-  pull requests (PRs), merge requests (MRs), documentation, release notes,
-  review comments, emails and posts. Use for requests to humanize text or remove AI writing
+  Use when drafting, editing or auditing English and French prose for tasks, issues, tickets,
+  acceptance criteria, pull requests (PRs), merge requests (MRs), documentation, release notes,
+  review comments, emails and posts, or when asked to humanize text or remove AI writing
   patterns. Skip routine agent status updates, code and data.
 ---
 
