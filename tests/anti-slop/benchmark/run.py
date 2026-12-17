@@ -37,7 +37,7 @@ def cases(lang):
         yield f"{lang}-{index}", row
 
 
-def scenario_requests():
+def scenario_requests(models, variants):
     path = Path(__file__).with_name("scenarios.json")
     cases = json.loads(path.read_text(encoding="utf-8"))
     seen = set()
@@ -54,15 +54,39 @@ def scenario_requests():
             raise ValueError(f"Invalid scenario: {case_id}")
         seen.add(case_id)
         language = "mixed" if len(languages) == 2 else languages[0] if languages else "none"
-        for model in MODELS:
-            for variant in ("candidate",) if category == "negative" else VARIANTS:
+        for model in models:
+            for variant in ("candidate",) if category == "negative" else variants:
                 yield dict(id=case_id, model=model, variant=variant, language=language,
                            category=category, prompt=case["prompt"]), case
 
 
-def requests(suite="rewrite"):
+def requests(suite="rewrite", config=None):
+    config = config or {}
+    exp = config.get("experiment", {})
+    selected = set(exp.get("cases", []))
+    models = config.get("models", MODELS)
+    if not exp and set(models) == set(MODELS):
+        models = MODELS  # Preserve original manifest order even for reversed config keys.
+    jobs = list(matrix(suite, models, exp.get("variants", VARIANTS)))
+    if exp.get("mode") == "direct":
+        jobs = [(j, c) for j, c in jobs if j["category"] != "negative"]
+    if selected:
+        jobs = [(j, c) for j, c in jobs if j["id"] in selected]
+        missing = selected - {j["id"] for j, _ in jobs}
+        if missing:
+            raise ValueError(f"Unknown or unavailable cases: {sorted(missing)}")
+    for trial in range(1, exp.get("repeat", 1) + 1):
+        for job, case in jobs:
+            if exp.get("repeat", 1) > 1:
+                job = dict(job, id=f"{job['id']}#{trial}")
+            if exp.get("mode") == "direct":
+                job = dict(job, direct=True)
+            yield job, case
+
+
+def matrix(suite, models, variants):
     if suite == "scenarios":
-        yield from scenario_requests()
+        yield from scenario_requests(models, variants)
         return
     if suite != "rewrite":
         raise ValueError("Unknown suite")
@@ -74,8 +98,8 @@ def requests(suite="rewrite"):
             if "context" in case:
                 prompt += "\nContext only: " + case["context"]
             prompt += "\nText to edit:\n" + case["input"]
-            for model in MODELS:
-                for variant in VARIANTS:
+            for model in models:
+                for variant in variants:
                     yield dict(id=case_id, model=model, variant=variant, language=lang,
                                category=case["category"], prompt=prompt), case
 
@@ -91,19 +115,23 @@ def evaluate(request, case, result):
     if reasoning is not None and (type(reasoning) is not int
                                   or not 0 <= reasoning <= result["output_tokens"]):
         raise ValueError("reasoning_tokens")
-    reads = result["languages_read"]
-    if (not isinstance(reads, list) or not all(x in ("en", "fr") for x in reads)
-            or len(reads) != len(set(reads))):
-        raise ValueError("languages_read must contain distinct language codes")
-    activated = result["skill_activated"]
-    if type(activated) is not bool:
-        raise ValueError("skill_activated")
-    expected = [] if request["variant"] == "none" else case.get("languages", [request["language"]])
+    if request.get("direct"):
+        reads = activated = activation_ok = routing_ok = None
+    else:
+        reads = result["languages_read"]
+        if (not isinstance(reads, list) or not all(x in ("en", "fr") for x in reads)
+                or len(reads) != len(set(reads))):
+            raise ValueError("languages_read must contain distinct language codes")
+        activated = result["skill_activated"]
+        if type(activated) is not bool:
+            raise ValueError("skill_activated")
+        expected = [] if request["variant"] == "none" else case.get("languages", [request["language"]])
+        activation_ok = activated == bool(expected)
+        routing_ok = set(reads) == set(expected)
     return dict(request, output=output, languages_read=reads, skill_activated=activated,
                 input_tokens=result["input_tokens"], output_tokens=result["output_tokens"],
                 model_calls=result["model_calls"], reasoning_tokens=reasoning,
-                activation_ok=activated == bool(expected),
-                routing_ok=set(reads) == set(expected),
+                activation_ok=activation_ok, routing_ok=routing_ok,
                 clean_changed=output != case["input"] if case.get("unchanged") else None,
                 literals_ok=literals(output) == literals(case["input"]) if "input" in case else None)
 
@@ -113,6 +141,11 @@ def run(request, case, command, manifest):
     payload.update(model_config=manifest["config"]["models"][request["model"]],
                    agent=manifest["config"]["agent"],
                    skill_revision=manifest["revisions"][request["variant"]])
+    exp = manifest["config"].get("experiment")
+    if exp:
+        frozen = request["variant"] == "baseline" and not exp["baseline_revision"]
+        payload["skill_path"] = ("tests/anti-slop/baseline" if frozen else
+                                 "skills/anti-slop" if payload["skill_revision"] else None)
     start = time.monotonic()
     process = subprocess.run(command, input=json.dumps(payload), encoding="utf-8",
                              stdout=subprocess.PIPE, check=True, timeout=300)
@@ -121,7 +154,7 @@ def run(request, case, command, manifest):
                 manifest_sha256=digest(manifest))
 
 
-def validated_results(rows, manifest, jobs):
+def validated_results(rows, manifest, jobs, *, partial=False):
     """Reject incomplete, mixed, stale or inconsistent runs before grading."""
     fingerprint = validate_manifest(manifest, jobs)
     pending = {(j["id"], j["model"], j["variant"]): (j, c) for j, c in jobs}
@@ -138,7 +171,7 @@ def validated_results(rows, manifest, jobs):
                 or not math.isfinite(elapsed) or elapsed < 0):
             raise ValueError(f"Inconsistent result: {key}")
         results[key] = row
-    if pending:
+    if pending and not partial:
         raise ValueError(f"Missing {len(pending)} results")
     return results
 
@@ -160,7 +193,11 @@ def main():
     command = args.adapter[1:] if args.adapter[0] == "--" else args.adapter
     if not command or not args.config or not args.directory:
         parser.error("Paid runs require --config, --directory and an adapter")
-    manifest = create_manifest(json.loads(args.config.read_text(encoding="utf-8")), jobs, args.suite)
+    config = json.loads(args.config.read_text(encoding="utf-8"))
+    if "experiment" in config:
+        parser.error("Use python -m evals for experiments")
+    jobs = list(requests(args.suite, config))
+    manifest = create_manifest(config, jobs, args.suite)
     args.directory.mkdir()
     with (args.directory / "manifest.json").open("x", encoding="utf-8") as dest:
         json.dump(manifest, dest, ensure_ascii=False, indent=2, allow_nan=False)

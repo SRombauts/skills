@@ -11,7 +11,9 @@ from run import requests, validated_results
 
 
 def summarize(rows, manifest, keys, grades):
-    jobs = list(requests(manifest["suite"]))
+    choices = manifest["config"].get("experiment", {}).get("variants", VARIANTS)
+    labels_used = LABELS[:len(choices)]
+    jobs = list(requests(manifest["suite"], manifest["config"]))
     results = validated_results(rows, manifest, jobs)
     remaining = {(case, model) for (case, model, _), row in results.items()
                  if row["category"] != "negative"}
@@ -23,7 +25,7 @@ def summarize(rows, manifest, keys, grades):
         group = key["group"]
         if (group in by_group or case_model not in remaining
                 or key["manifest_sha256"] != fingerprint
-                or set(labels) != set(LABELS) or set(labels.values()) != set(VARIANTS)):
+                or set(labels) != set(labels_used) or set(labels.values()) != set(choices)):
             raise ValueError(f"Unknown, duplicate or stale key: {group}")
         remaining.remove(case_model)
         by_group[group] = key
@@ -32,12 +34,13 @@ def summarize(rows, manifest, keys, grades):
 
     observations = defaultdict(list)
     comparisons = defaultdict(Counter)
+    regressions = []
     for grade in grades:
         group = grade["group"]
         key = by_group.pop(group, None)
         ranks = grade["ranks"]
-        if (key is None or not isinstance(ranks, dict) or set(ranks) != set(LABELS)
-                or any(rank is not None and (type(rank) is not int or not 1 <= rank <= 4)
+        if (key is None or not isinstance(ranks, dict) or set(ranks) != set(labels_used)
+                or any(rank is not None and (type(rank) is not int or not 1 <= rank <= len(choices))
                        for rank in ranks.values())):
             raise ValueError(f"Unknown, duplicate or invalid grade: {group}")
         case, model = key["id"], key["model"]
@@ -51,7 +54,7 @@ def summarize(rows, manifest, keys, grades):
         row = results[case, model, "candidate"]
         partition = (row["category"] if row["category"] in ("clean", "draft")
                      else "rewrite")
-        for variant in VARIANTS:
+        for variant in choices:
             if variant == "candidate":
                 continue
             other = by_variant[variant]
@@ -62,6 +65,8 @@ def summarize(rows, manifest, keys, grades):
             else:
                 outcome = "win" if candidate < other else "loss" if candidate > other else "tie"
             counts[outcome] += 1
+            if outcome in ("loss", "candidate_invalid"):
+                regressions.append(dict(model=model, id=case, other=variant, outcome=outcome))
     if by_group:
         raise ValueError("Incomplete grades")
 
@@ -73,8 +78,10 @@ def summarize(rows, manifest, keys, grades):
                              literal_failures=sum(row["literals_ok"] is False for row in rows),
                              clean_controls=sum(row["clean_changed"] is not None for row in rows),
                              clean_changed=sum(row["clean_changed"] is True for row in rows),
-                             activation_failures=sum(not row["activation_ok"] for row in rows),
-                             routing_failures=sum(not row["routing_ok"] for row in rows),
+                             activation_failures=(None if rows[0].get("direct") else
+                                                  sum(not row["activation_ok"] for row in rows)),
+                             routing_failures=(None if rows[0].get("direct") else
+                                               sum(not row["routing_ok"] for row in rows)),
                              input_tokens=sum(row["input_tokens"] for row in rows),
                              output_tokens=sum(row["output_tokens"] for row in rows),
                              model_calls=sum(row["model_calls"] for row in rows),
@@ -84,6 +91,7 @@ def summarize(rows, manifest, keys, grades):
                              median_seconds=median(row["seconds"] for row in rows)))
     outcomes = ("win", "tie", "loss", "candidate_invalid", "other_invalid", "both_invalid")
     return dict(manifest_sha256=fingerprint, suite=manifest["suite"], variants=variants,
+                regressions=regressions,
                 negative_checks=[dict(id=row["id"], model=row["model"], output=row["output"],
                                       activation_ok=row["activation_ok"], routing_ok=row["routing_ok"],
                                       skill_activated=row["skill_activated"],

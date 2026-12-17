@@ -17,7 +17,7 @@ def digest(value):
 
 
 def validate_config(config):
-    if not isinstance(config, dict) or set(config) != {"agent", "models", "candidate_revision"}:
+    if not isinstance(config, dict) or set(config) - {"experiment"} != {"agent", "models", "candidate_revision"}:
         raise ValueError("Expected agent, models and candidate_revision")
     if not isinstance(config["agent"], str) or not config["agent"].strip():
         raise ValueError("Agent name and version required")
@@ -25,8 +25,24 @@ def validate_config(config):
     if not isinstance(revision, str) or not re.fullmatch(r"[a-f0-9]{40}", revision):
         raise ValueError("Candidate revision must be a full Git SHA")
     models = config["models"]
-    if not isinstance(models, dict) or set(models) != set(MODELS):
-        raise ValueError("Expected both model labels")
+    if not isinstance(models, dict) or not models or not all(
+            isinstance(name, str) and name.strip() for name in models):
+        raise ValueError("Expected named models")
+    if "experiment" in config:
+        exp = config["experiment"]
+        if set(exp) != {"mode", "variants", "cases", "repeat", "baseline_revision"}:
+            raise ValueError("Invalid experiment fields")
+        variants = exp["variants"]
+        if (exp["mode"] not in ("direct", "agent")
+                or not isinstance(variants, list) or "candidate" not in variants
+                or len(variants) < 2 or len(set(variants)) != len(variants)
+                or not set(variants) <= set(VARIANTS)
+                or type(exp["repeat"]) is not int or exp["repeat"] < 1
+                or not isinstance(exp["cases"], list)
+                or len(set(exp["cases"])) != len(exp["cases"])
+                or (exp["baseline_revision"] is not None
+                    and not re.fullmatch(r"[a-f0-9]{40}", exp["baseline_revision"]))):
+            raise ValueError("Invalid experiment")
     for model in models.values():
         if (not isinstance(model, dict) or set(model) != {"id", "settings"}
                 or not isinstance(model["id"], str) or not model["id"].strip()
@@ -39,7 +55,8 @@ def create_manifest(config, jobs, suite="rewrite"):
     if suite not in SUITES:
         raise ValueError("Unknown suite")
     return dict(schema=1, run_id=uuid.uuid4().hex, config=config, suite=suite,
-                revisions=dict(none=None, baseline=config["candidate_revision"],
+                revisions=dict(none=None, baseline=config.get("experiment", {}).get("baseline_revision")
+                               or config["candidate_revision"],
                                candidate=config["candidate_revision"], qiaeru=QIAERU),
                 fixtures_sha256=digest(jobs))
 

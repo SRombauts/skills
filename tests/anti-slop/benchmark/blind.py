@@ -1,4 +1,4 @@
-"""Prepare anonymous four-way review groups and a separate grading key."""
+"""Prepare anonymous review groups and a separate grading key."""
 import argparse
 import json
 import random
@@ -11,13 +11,15 @@ LABELS = "ABCD"
 
 
 def groups(rows, manifest, rng):
-    jobs = list(requests(manifest["suite"]))
+    choices = manifest["config"].get("experiment", {}).get("variants", VARIANTS)
+    labels_used = LABELS[:len(choices)]
+    jobs = list(requests(manifest["suite"], manifest["config"]))
     results = validated_results(rows, manifest, jobs)
     comparisons = [(j["id"], j["model"]) for j, _ in jobs if j["variant"] == "candidate"
                    and j["category"] != "negative"]
     rng.shuffle(comparisons)
     for case, model in comparisons:
-        variants = dict(zip(LABELS, rng.sample(VARIANTS, len(VARIANTS))))
+        variants = dict(zip(labels_used, rng.sample(choices, len(choices))))
         job = results[case, model, "candidate"]
         group = f"{rng.getrandbits(128):032x}"
         public = dict(group=group, prompt=job["prompt"],
