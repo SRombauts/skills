@@ -107,6 +107,8 @@ def inspect(args):
         for row in rows:
             issues = [name for name in ("activation_ok", "routing_ok", "literals_ok")
                       if row[name] is False]
+            if row.get("failure"):
+                issues.append("incomplete: " + row["failure"])
             if row["clean_changed"]:
                 issues.append("clean_changed")
             if issues:
@@ -132,11 +134,11 @@ def inspect(args):
     for c in report["comparisons"]:
         print("|{model}|{language}|{partition}|{other}|{win}/{tie}/{loss}|"
               "{candidate_invalid}/{other_invalid}/{both_invalid}|".format(**c))
-    print("\n|Model|Language|Variant|N|Invalid|Literal failures|Clean edits|"
+    print("\n|Model|Language|Variant|N|Invalid|Incomplete|Literal failures|Clean edits|"
           "Activation failures|Routing failures|In/out tokens|Calls|Median s|")
-    print("|" + "---|" * 12)
+    print("|" + "---|" * 13)
     for row in report["variants"]:
-        print(("|{model}|{language}|{variant}|{cases}|{invalid}|{literal_failures}|"
+        print(("|{model}|{language}|{variant}|{cases}|{invalid}|{incomplete}|{literal_failures}|"
                "{clean_changed}/{clean_controls}|{activation_failures}|{routing_failures}|"
                "{input_tokens}/{output_tokens}|{model_calls}|{median_seconds:.2f}|")
               .format(**{k: "n/a" if v is None else v for k, v in row.items()}))

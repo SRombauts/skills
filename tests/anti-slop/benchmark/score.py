@@ -47,6 +47,8 @@ def summarize(rows, manifest, keys, grades):
         by_variant = {variant: ranks[label] for label, variant in key["variants"].items()}
         for variant, rank in by_variant.items():
             row = results[case, model, variant]
+            if row.get("failure") and rank is not None:
+                raise ValueError(f"Grade accepts incomplete response: {group}/{variant}")
             if row["literals_ok"] is False and rank is not None:
                 raise ValueError(f"Grade accepts damaged literal: {group}/{variant}")
             observations[model, row["language"], variant].append((row, rank))
@@ -75,6 +77,7 @@ def summarize(rows, manifest, keys, grades):
         rows = [row for row, _ in records]
         variants.append(dict(model=model, language=language, variant=variant, cases=len(rows),
                              invalid=sum(rank is None for _, rank in records),
+                             incomplete=sum(bool(row.get("failure")) for row in rows),
                              literal_failures=sum(row["literals_ok"] is False for row in rows),
                              clean_controls=sum(row["clean_changed"] is not None for row in rows),
                              clean_changed=sum(row["clean_changed"] is True for row in rows),

@@ -43,20 +43,29 @@ def request(model, system, prompt):
 def parse(protocol, response):
     usage = response["usage"]
     if protocol == "messages":
-        if response["stop_reason"] != "end_turn":
-            raise ValueError("Incomplete Messages response")
+        reason = response["stop_reason"]
+        finished = reason == "end_turn"
         output = "".join(b["text"] for b in response["content"] if b["type"] == "text")
         inputs = sum(usage.get(k, 0) for k in (
             "input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
-        return dict(output=output, model_calls=1, input_tokens=inputs,
-                    output_tokens=usage["output_tokens"], reasoning_tokens=None)
-    choice = response["choices"][0]
-    if choice["finish_reason"] != "stop":
-        raise ValueError("Incomplete Chat Completions response")
-    details = usage.get("completion_tokens_details") or {}
-    return dict(output=choice["message"]["content"], model_calls=1,
-                input_tokens=usage["prompt_tokens"], output_tokens=usage["completion_tokens"],
-                reasoning_tokens=details.get("reasoning_tokens"))
+        result = dict(output=output, model_calls=1, input_tokens=inputs,
+                      output_tokens=usage["output_tokens"], reasoning_tokens=None)
+    else:
+        choice = response["choices"][0]
+        reason = choice["finish_reason"]
+        finished = reason == "stop"
+        details = usage.get("completion_tokens_details") or {}
+        output = choice["message"]["content"]
+        result = dict(output=output, model_calls=1, input_tokens=usage["prompt_tokens"],
+                      output_tokens=usage["completion_tokens"],
+                      reasoning_tokens=details.get("reasoning_tokens"))
+    if not finished:
+        if not isinstance(reason, str) or not reason.strip():
+            raise ValueError("Missing completion reason")
+        result["failure"] = reason
+        if result["output"] is None:
+            result["output"] = ""
+    return result
 
 
 def complete(model, system, prompt):

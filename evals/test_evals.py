@@ -9,7 +9,6 @@ import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
-from .provider import parse
 
 
 class Stub(BaseHTTPRequestHandler):
@@ -19,15 +18,25 @@ class Stub(BaseHTTPRequestHandler):
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         self.server.calls.append(body)
+        index = len(self.server.calls)
+        if index in self.server.http_errors:
+            self.send_error(503)
+            return
+        truncated = index in self.server.truncations
         prompt = body["messages"][-1]["content"]
         answer = prompt.split("Text to edit:\n")[-1]
         if body["model"] == "judge":
-            answer = json.dumps(dict.fromkeys(json.loads(prompt)["outputs"], 1))
+            inputs = json.loads(prompt)
+            ranks = dict.fromkeys(inputs["outputs"], 1)
+            ranks.update(dict.fromkeys(inputs.get("invalid", [])))
+            answer = json.dumps(ranks)
+        if truncated:
+            answer = "Partial answer" if self.path == "/messages" else None
         if self.path == "/messages":
-            data = dict(stop_reason="end_turn", content=[dict(type="text", text=answer)],
+            data = dict(stop_reason="max_tokens" if truncated else "end_turn", content=[dict(type="text", text=answer)],
                         usage=dict(input_tokens=10, cache_read_input_tokens=2, output_tokens=7))
         else:
-            data = dict(choices=[dict(finish_reason="stop", message=dict(content=answer))],
+            data = dict(choices=[dict(finish_reason="length" if truncated else "stop", message=dict(content=answer))],
                         usage=dict(prompt_tokens=10, completion_tokens=7))
         self.send_response(200)
         self.end_headers()
@@ -41,6 +50,8 @@ class EvalTests(unittest.TestCase):
         root = Path(tmp.name)
         self.server = HTTPServer(("127.0.0.1", 0), Stub)
         self.server.calls = []
+        self.server.truncations = set()
+        self.server.http_errors = set()
         self.addCleanup(self.server.server_close)
         threading.Thread(target=self.server.serve_forever, args=(0.02,), daemon=True).start()
         self.addCleanup(self.server.shutdown)
@@ -117,7 +128,40 @@ print(json.dumps(dict(output='OK', input_tokens=8, output_tokens=1, model_calls=
         self.assertTrue(all(json.loads(r)["routing_ok"] for r in rows))
 
     def test_truncation(self):
-        with self.assertRaises(ValueError):
-            parse("chat", dict(usage={}, choices=[dict(finish_reason="length")]))
-        with self.assertRaises(ValueError):
-            parse("messages", dict(usage={}, stop_reason="max_tokens"))
+        args = [*self.base, *self.paid, "--cases", "en-1"]
+        self.server.truncations.update([1, 4])
+        self.cli(*args)
+        results = self.folder / "results.jsonl"
+        rows = [json.loads(line) for line in results.read_text().splitlines()]
+        self.assertEqual(len(rows), 4)
+        self.assertEqual(rows[0]["failure"], "max_tokens")
+        self.assertEqual(rows[0]["output"], "Partial answer")
+        self.assertEqual(rows[0]["input_tokens"], 12)
+        self.assertEqual(rows[3]["failure"], "length")
+        self.assertEqual(rows[3]["output"], "")
+        self.assertEqual(rows[3]["output_tokens"], 7)
+        self.cli(*args, "--resume")
+        self.assertEqual(len(self.server.calls), 4)
+        self.assertIn("incomplete: length", "\n".join(self.cli("check", self.folder)))
+        self.cli("blind", self.folder, self.review)
+        groups = [json.loads(line) for line in (self.review / "groups.jsonl").read_text().splitlines()]
+        self.assertTrue(all(len(group["invalid"]) == 1 for group in groups))
+        self.cli("judge", self.review / "groups.jsonl", self.grades, "--config", self.config,
+                 "--model", "judge", "--limit", "2", "--execute")
+        report = ["report", self.folder, self.review, self.grades]
+        data = json.loads("\n".join(self.cli(*report, "--json")))
+        self.assertEqual(sum(r["incomplete"] for r in data["variants"]), 2)
+        self.assertEqual(sum(r["candidate_invalid"] for r in data["comparisons"]), 1)
+        self.assertEqual(sum(r["other_invalid"] for r in data["comparisons"]), 1)
+        grades = [dict(group=g["group"], ranks=dict.fromkeys(g["outputs"], 1)) for g in groups]
+        self.grades.write_text("".join(json.dumps(g) + "\n" for g in grades))
+        self.cli(*report, fail=True)
+
+    def test_transport_error_stops_run(self):
+        args = [*self.base, *self.paid, "--cases", "en-1"]
+        self.server.http_errors.add(2)
+        self.cli(*args, fail=True)
+        self.assertEqual(len(self.server.calls), 2)
+        self.assertEqual(len((self.folder / "results.jsonl").read_text().splitlines()), 1)
+        self.cli(*args, "--resume")
+        self.assertEqual(len(self.server.calls), 5)

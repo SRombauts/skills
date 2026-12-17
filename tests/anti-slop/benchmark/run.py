@@ -106,10 +106,15 @@ def matrix(suite, models, variants):
 
 def evaluate(request, case, result):
     output = result["output"]
-    if not isinstance(output, str) or not output.strip():
+    failure = result.get("failure")
+    if "failure" in result and (not request.get("direct") or not isinstance(failure, str)
+                                or not failure.strip()):
+        raise ValueError("Invalid completion failure")
+    if not isinstance(output, str) or (not failure and not output.strip()):
         raise ValueError("Missing output")
     for key in ("input_tokens", "output_tokens", "model_calls"):
-        if type(result[key]) is not int or result[key] <= 0:
+        minimum = 0 if failure and key == "output_tokens" else 1
+        if type(result[key]) is not int or result[key] < minimum:
             raise ValueError(key)
     reasoning = result.get("reasoning_tokens")
     if reasoning is not None and (type(reasoning) is not int
@@ -128,12 +133,15 @@ def evaluate(request, case, result):
         expected = [] if request["variant"] == "none" else case.get("languages", [request["language"]])
         activation_ok = activated == bool(expected)
         routing_ok = set(reads) == set(expected)
-    return dict(request, output=output, languages_read=reads, skill_activated=activated,
+    row = dict(request, output=output, languages_read=reads, skill_activated=activated,
                 input_tokens=result["input_tokens"], output_tokens=result["output_tokens"],
                 model_calls=result["model_calls"], reasoning_tokens=reasoning,
                 activation_ok=activation_ok, routing_ok=routing_ok,
                 clean_changed=output != case["input"] if case.get("unchanged") else None,
                 literals_ok=literals(output) == literals(case["input"]) if "input" in case else None)
+    if failure:
+        row["failure"] = failure
+    return row
 
 
 def run(request, case, command, manifest):

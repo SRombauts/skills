@@ -25,6 +25,10 @@ def groups(rows, manifest, rng):
         public = dict(group=group, prompt=job["prompt"],
                       outputs={label: results[case, model, variant]["output"]
                                for label, variant in variants.items()})
+        invalid = [label for label, variant in variants.items()
+                   if results[case, model, variant].get("failure")]
+        if invalid:
+            public["invalid"] = invalid
         private = dict(group=group, id=case, model=model, variants=variants,
                        manifest_sha256=digest(manifest))
         yield public, private

@@ -37,7 +37,9 @@ saved in full with results. Select models explicitly or run every configured mod
   a compatible GLM or Qwen gateway.
 - `messages` expects Anthropic Messages with usage counts. Set `max_tokens`.
 - Use HTTPS or loopback HTTP. Keep the output cap appropriate to the model's
-  reasoning budget. A truncated answer stops the run.
+  reasoning budget. Incomplete model responses (including truncation) retain their
+  partial text, failure reason and token usage and count as invalid, without
+  stopping the run. Transport or malformed API responses still stop the run.
 
 ```sh
 python3 -m evals run --config /tmp/models.json --models glm qwen \
@@ -94,7 +96,8 @@ Give a human or an independent agent only `groups.jsonl` and the
 [rubric](judge.py). Keep the key and unblinded checks private. Record one
 JSON line per group with its original group ID and one rank per letter, e.g.
 `{"group":"copy-id","ranks":{"A":1,"B":null}}`. Rank 1 is best, ties are allowed,
-and null rejects invalid answers. Alternatively, send the anonymous groups to a
+and null rejects invalid answers. Always assign null to letters in an optional
+`invalid` list (incomplete responses). Alternatively, send the anonymous groups to a
 separate model (one paid request per group):
 
 ```sh
