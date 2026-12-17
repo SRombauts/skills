@@ -4,6 +4,54 @@ Run from the repository root with Git and Python 3.10+ (standard library).
 The runner uses the [existing bilingual benchmark](../tests/anti-slop/benchmark/README.md).
 Its original scripts and four-way comparison remain available.
 
+## Quick start with GLM (internal endpoint)
+
+On a machine with access to your GLM deployment, start with a single-model
+smoke test. The internal gateway must expose a Chat Completions-compatible
+endpoint and return token usage. Get the exact model ID, endpoint (including
+the completion path), and authentication requirements from your administrators.
+
+From a checkout of this repository, create a local config:
+
+```sh
+work=$(mktemp -d)
+cp evals/example.json "$work/models.json"
+```
+
+Edit only the `glm` entry in that copy: replace the example model ID and
+endpoint with those of your deployment. Keep `"protocol": "chat"`, set a supported
+output-token limit (`max_tokens` or `max_completion_tokens`), and export your
+existing internal API token as `GLM_API_KEY`. Never put credentials in the
+JSON file. Use only endpoints approved for your environment.
+
+Preview the default five bilingual cases (10 requests), then run them:
+
+```sh
+python3 -m evals run --config "$work/models.json" --models glm
+python3 -m evals run --config "$work/models.json" --models glm \
+  --directory "$work/run" --execute --limit 10
+python3 -m evals check "$work/run"
+python3 -m evals blind "$work/run" "$work/review"
+```
+
+The smoke test compares the frozen anti-slop baseline with the skill at HEAD.
+To compare against no skill instead, add `--variants none candidate` to both
+run commands. For a different committed skill revision, see the baseline and
+candidate options below. If interrupted, repeat the execution command with
+`--resume` and the same revisions.
+
+Review the five anonymous groups in `$work/review/groups.jsonl` using the
+grading instructions below. Save the grades locally and generate the report:
+
+```sh
+python3 -m evals report "$work/run" "$work/review" "$work/grades.jsonl"
+```
+
+Increase to `--profile pr --limit 60` with a fresh run directory if the smoke
+test is useful. This direct mode tests the model's writing with the skill
+loaded, not whether Cursor or another coding agent discovers and uses the
+skill correctly. Use agent mode for that separate question.
+
 ## Preview
 
 ```sh
