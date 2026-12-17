@@ -11,6 +11,7 @@ from pathlib import Path
 
 from . import provider
 from .judge import judge
+from .jsonl import ensure_separator
 
 # Reuse the standalone benchmark and its fixture validation and grading contracts.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests/anti-slop/benchmark"))
@@ -98,6 +99,8 @@ def execute(args):
     if not args.resume:
         folder.mkdir(mode=0o700)
         source.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    if args.resume:
+        ensure_separator(dest)
     with dest.open("a" if args.resume else "x", encoding="utf-8") as stream:
         for job, case in jobs:
             if (job["id"], job["model"], job["variant"]) in done:

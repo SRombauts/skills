@@ -61,7 +61,10 @@ Execution sends prompts and selected skill text to configured endpoints.
 It is not a monetary cap. Calls run serially. After an interruption repeat the
 same command with `--resume`. The runner checks the manifest, fixtures and saved
 rows before skipping completed jobs. An interrupted, unrecorded call may be
-billed again. Keep results and local settings outside version control.
+billed again. A complete final JSONL record without a newline is safe to resume.
+An incomplete or malformed record stops resume before any requests; inspect and
+repair the file rather than silently dropping data. Keep results and local
+settings outside version control.
 
 ## Run a coding agent
 

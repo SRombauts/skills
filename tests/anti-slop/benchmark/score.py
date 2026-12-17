@@ -109,7 +109,16 @@ def summarize(rows, manifest, keys, grades):
 
 def load_lines(path):
     with path.open(encoding="utf-8") as source:
-        return list(map(json.loads, source))
+        rows = []
+        for number, line in enumerate(source, 1):
+            try:
+                rows.append(json.loads(line))
+            except json.JSONDecodeError as error:
+                if not line.endswith("\n"):
+                    raise ValueError(f"{path}:{number}: incomplete final JSONL record; "
+                                     "inspect and repair before resuming") from error
+                raise ValueError(f"{path}:{number}: invalid JSONL record") from error
+        return rows
 
 
 def main():

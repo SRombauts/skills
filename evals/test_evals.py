@@ -117,6 +117,24 @@ class EvalTests(unittest.TestCase):
         self.assertTrue(all(r["activation_failures"] is None for r in data["variants"]))
         self.assertIn("n/a", "\n".join(self.cli(*report)))
 
+    def test_resume_jsonl_boundary(self):
+        args = [*self.base, *self.paid, "--cases", "en-1"]
+        self.cli(*args)
+        results = self.folder / "results.jsonl"
+        initial = results.read_text().splitlines()
+        partial = "\n".join(initial[:-1])
+        malformed = partial + "\n{"
+        results.write_text(malformed)
+        self.cli(*args, "--resume", fail=True)
+        self.assertEqual(len(self.server.calls), 4)
+        self.assertEqual(results.read_text(), malformed)
+        results.write_text(partial)
+        self.cli(*args, "--resume")
+        self.assertEqual(len(self.server.calls), 5)
+        self.assertEqual(len(results.read_text().splitlines()), 4)
+        self.assertEqual(results.read_text().splitlines()[:3], initial[:3])
+        self.cli("check", self.folder)
+
     def test_agent(self):
         stub = """import json, sys
 p = json.load(sys.stdin)
@@ -205,7 +223,11 @@ print(json.dumps(dict(output='OK', input_tokens=8, output_tokens=1, model_calls=
         self.cli(*args, "--model", "b", "--resume", fail=True)
         self.grades.write_text(original + original)
         self.cli(*args, "--resume", fail=True)
-        self.grades.write_text(original)
+        malformed = original + "{"
+        self.grades.write_text(malformed)
+        self.cli(*args, "--resume", fail=True)
+        self.assertEqual(self.grades.read_text(), malformed)
+        self.grades.write_text(original.rstrip("\n"))
         self.assertEqual(len(self.server.calls), 10)
         self.cli(*args, "--resume")
         self.assertEqual(len(self.server.calls), 13)
