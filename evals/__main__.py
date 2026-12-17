@@ -199,6 +199,7 @@ def main():
     p.add_argument("--model", required=True)
     p.add_argument("--limit", type=int, required=True)
     p.add_argument("--execute", action="store_true", required=True)
+    p.add_argument("--resume", action="store_true")
     args = parser.parse_args()
     if args.action == "run":
         execute(args)

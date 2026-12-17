@@ -109,6 +109,12 @@ python3 -m evals judge /tmp/review/groups.jsonl /tmp/grades.jsonl \
 python3 -m evals report /tmp/compare /tmp/review /tmp/grades.jsonl
 ```
 
+If a judge request fails, rerun the same judge command with `--resume`. Keep
+`grades.jsonl.manifest.json` alongside the grades; it binds the model settings,
+rubric and anonymous groups. Resume validates and skips saved grades, and
+`--limit` still covers the total planned requests. An unrecorded request may
+be billed again.
+
 Review automated grades before relying on them. Check splits and ties by hand,
 especially for French and factual changes. If a judge accepts damaged literals,
 the report rejects that grade. Inspect the group and correct the grade before
