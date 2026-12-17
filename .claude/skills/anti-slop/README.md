@@ -16,27 +16,12 @@ GLM and Qwen. Supports drafting, minimal rewriting and read-only audits of profe
 
 ## Runtime budget
 
-Measured characters and estimated tokens (four characters per token, not actual GLM/Qwen
-tokenization). Excludes tool-call overhead, user input and output.
-
-| Runtime files | Characters | Estimated tokens |
-| --- | ---: | ---: |
-| SKILL.md | 3541 | 885 |
-| references/english.md | 1829 | 457 |
-| references/french.md | 4086 | 1022 |
-| English invocation | 5370 | 1343 |
-| French invocation | 7627 | 1907 |
-| Mixed-language invocation | 9456 | 2364 |
-
-Only prose in both languages needs both references. The README is never a runtime input.
-
-Source files are intentionally ASCII. French examples intentionally omit
-accents; output uses correct French spelling and typography where the destination permits.
+Keep runtime context small by loading only the skill and the relevant language reference.
+Load both references only for mixed-language prose. No extra model calls are required.
 
 ## Usage
 
-Expose the entire anti-slop folder through the target agent's skill discovery mechanism.
-No prerequisites beyond SKILL.md support and the ability to read the bundled references.
+Example requests:
 
 - Draft a concise PR description in English from these changes.
 - Rewrite this French email to remove AI writing patterns without changing the meaning.
