@@ -254,6 +254,11 @@ Compare wins, ties and losses only among valid pairs. Inspect invalid counts,
 clean edits and individual regressions alongside cost for each model and language.
 Repeated trials of one case do not represent independent tasks.
 
+## Experiments
+
+- [Anti-slop versus no skill](experiments/no-skill-pilot.md): a bilingual,
+  two-model manual batch pilot with two trials.
+
 ## Offline tests
 
 ```sh
