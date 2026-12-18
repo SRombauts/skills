@@ -22,6 +22,14 @@ def validate_ranks(group, ranks):
         raise ValueError(f"Invalid grade for {group['group']}")
 
 
+def validate_usage(group_id, usage):
+    if (not isinstance(usage, dict) or type(usage.get("model_calls")) is not int
+            or usage["model_calls"] != 1
+            or any(type(usage.get(key)) is not int or usage[key] <= 0
+                   for key in ("input_tokens", "output_tokens"))):
+        raise ValueError(f"Invalid judge usage: {group_id}")
+
+
 def judge(args):
     # Imported here because the CLI adds the legacy benchmark directory to sys.path.
     from manifest import digest
@@ -56,11 +64,7 @@ def judge(args):
                     or grade.get("manifest_sha256") != fingerprint):
                 raise ValueError(f"Unknown, duplicate or stale grade: {group_id}")
             validate_ranks(by_id[group_id], grade["ranks"])
-            usage = grade["usage"]
-            if (usage.get("model_calls") != 1
-                    or any(type(usage.get(key)) is not int or usage[key] <= 0
-                           for key in ("input_tokens", "output_tokens"))):
-                raise ValueError(f"Invalid judge usage: {group_id}")
+            validate_usage(group_id, grade["usage"])
             done.add(group_id)
     else:
         if args.grades.exists():
@@ -84,6 +88,7 @@ def judge(args):
                 raise ValueError(f"Incomplete judge response for {group['group']}")
             ranks = json.loads(response.pop("output"))
             validate_ranks(group, ranks)
+            validate_usage(group["group"], response)
             grade = dict(group=group["group"], ranks=ranks, judge=model["id"], usage=response,
                          manifest_sha256=fingerprint)
             print(json.dumps(grade), file=out, flush=True)

@@ -39,7 +39,8 @@ class Stub(BaseHTTPRequestHandler):
                         usage=dict(input_tokens=10, cache_read_input_tokens=2, output_tokens=7))
         else:
             data = dict(choices=[dict(finish_reason="length" if truncated else "stop", message=dict(content=answer))],
-                        usage=dict(prompt_tokens=10, completion_tokens=7))
+                        usage=dict(prompt_tokens=0 if index in self.server.bad_usage else 10,
+                                   completion_tokens=7))
         self.send_response(200)
         self.end_headers()
         self.wfile.write(json.dumps(data).encode())
@@ -55,6 +56,7 @@ class EvalTests(unittest.TestCase):
         self.server.truncations = set()
         self.server.http_errors = set()
         self.server.bad_grades = set()
+        self.server.bad_usage = set()
         self.addCleanup(self.server.server_close)
         threading.Thread(target=self.server.serve_forever, args=(0.02,), daemon=True).start()
         self.addCleanup(self.server.shutdown)
@@ -203,6 +205,19 @@ print(json.dumps(dict(output='OK', input_tokens=8, output_tokens=1, model_calls=
         grades = [dict(group=g["group"], ranks=dict.fromkeys(g["outputs"], 1)) for g in groups]
         self.grades.write_text("".join(json.dumps(g) + "\n" for g in grades))
         self.cli(*report, fail=True)
+
+    def test_judge_rejects_bad_usage_before_append(self):
+        self.cli(*self.base, *self.paid, "--cases", "en-1")
+        self.cli("blind", self.folder, self.review)
+        args = ["judge", self.review / "groups.jsonl", self.grades, "--config", self.config,
+                "--model", "judge", "--limit", "2", "--execute"]
+        self.server.bad_usage.add(6)
+        self.cli(*args, fail=True)
+        self.assertEqual(len(self.grades.read_text().splitlines()), 1)
+        self.cli(*args, "--resume")
+        self.cli(*args, "--resume")
+        self.assertEqual(len(self.server.calls), 7)
+        self.assertEqual(len(self.grades.read_text().splitlines()), 2)
 
     def test_judge_resume(self):
         self.cli(*self.base, *self.paid, "--cases", "en-1", "fr-1")
