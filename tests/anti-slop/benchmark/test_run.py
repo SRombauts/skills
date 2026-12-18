@@ -26,6 +26,16 @@ def mock_results(jobs, manifest):
 
 
 class BenchmarkTests(unittest.TestCase):
+    def test_legacy_models_match_preview(self):
+        for suite in ("rewrite", "scenarios"):
+            config = mock_config()
+            config["models"] = dict(reversed(list(config["models"].items())))
+            self.assertEqual(list(requests(suite, config)), list(requests(suite)))
+            for names in (MODELS[:1], (*MODELS, "extra"), ("other", MODELS[1])):
+                config["models"] = dict.fromkeys(names, mock_config()["models"][MODELS[0]])
+                with self.assertRaises(ValueError):
+                    create_manifest(config, list(requests(suite, config)), suite)
+
     def test_matrix(self):
         jobs = list(requests())
         self.assertEqual({job["model"] for job, _ in jobs}, set(MODELS))

@@ -28,6 +28,8 @@ def validate_config(config):
     if not isinstance(models, dict) or not models or not all(
             isinstance(name, str) and name.strip() for name in models):
         raise ValueError("Expected named models")
+    if "experiment" not in config and set(models) != set(MODELS):
+        raise ValueError("Legacy runs require both previewed model labels and no others")
     if "experiment" in config:
         exp = config["experiment"]
         if set(exp) - {"adapter_sha256"} != {"mode", "variants", "cases", "repeat", "baseline_revision"}:

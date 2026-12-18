@@ -65,7 +65,7 @@ def requests(suite="rewrite", config=None):
     exp = config.get("experiment", {})
     selected = set(exp.get("cases", []))
     models = config.get("models", MODELS)
-    if not exp and set(models) == set(MODELS):
+    if not exp:
         models = MODELS  # Preserve original manifest order even for reversed config keys.
     jobs = list(matrix(suite, models, exp.get("variants", VARIANTS)))
     if exp.get("mode") == "direct":
