@@ -29,7 +29,9 @@ settings and budgets. Example (replace the illustrative values):
 ```
 
 `python3 run.py --config config.json --directory /tmp/rewrite-run -- /absolute/path/to/adapter`
-makes 400 potentially billable calls in a new directory. It saves
+makes 400 potentially billable calls in a new directory. Keep both model labels
+exactly as shown. For a different model set, use the [evaluation CLI](../../../evals/README.md).
+The runner saves
 `manifest.json` (configuration, pinned revisions, fixture/matrix hash and run ID)
 and `results.jsonl` (one record per request, bound to the manifest hash).
 Do not combine runs or hand-edit results. Failed runs retain partial results,

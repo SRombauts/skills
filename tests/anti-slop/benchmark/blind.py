@@ -1,4 +1,4 @@
-"""Prepare anonymous four-way review groups and a separate grading key."""
+"""Prepare anonymous review groups and a separate grading key."""
 import argparse
 import json
 import random
@@ -11,21 +11,31 @@ LABELS = "ABCD"
 
 
 def groups(rows, manifest, rng):
-    jobs = list(requests(manifest["suite"]))
+    choices = manifest["config"].get("experiment", {}).get("variants", VARIANTS)
+    labels_used = LABELS[:len(choices)]
+    jobs = list(requests(manifest["suite"], manifest["config"]))
     results = validated_results(rows, manifest, jobs)
     comparisons = [(j["id"], j["model"]) for j, _ in jobs if j["variant"] == "candidate"
                    and j["category"] != "negative"]
     rng.shuffle(comparisons)
     for case, model in comparisons:
-        variants = dict(zip(LABELS, rng.sample(VARIANTS, len(VARIANTS))))
-        job = results[case, model, "candidate"]
+        variants = dict(zip(labels_used, rng.sample(choices, len(choices))))
         group = f"{rng.getrandbits(128):032x}"
-        public = dict(group=group, prompt=job["prompt"],
-                      outputs={label: results[case, model, variant]["output"]
-                               for label, variant in variants.items()})
         private = dict(group=group, id=case, model=model, variants=variants,
                        manifest_sha256=digest(manifest))
-        yield public, private
+        yield public_group(results, private), private
+
+
+def public_group(results, key):
+    """Render the same anonymous answers for export and report verification."""
+    case, model = key["id"], key["model"]
+    rows = {label: results[case, model, variant] for label, variant in key["variants"].items()}
+    public = dict(group=key["group"], prompt=results[case, model, "candidate"]["prompt"],
+                  outputs={label: row["output"] for label, row in rows.items()})
+    invalid = [label for label, row in rows.items() if row.get("failure")]
+    if invalid:
+        public["invalid"] = invalid
+    return public
 
 
 def main():
