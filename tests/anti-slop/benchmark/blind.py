@@ -20,18 +20,22 @@ def groups(rows, manifest, rng):
     rng.shuffle(comparisons)
     for case, model in comparisons:
         variants = dict(zip(labels_used, rng.sample(choices, len(choices))))
-        job = results[case, model, "candidate"]
         group = f"{rng.getrandbits(128):032x}"
-        public = dict(group=group, prompt=job["prompt"],
-                      outputs={label: results[case, model, variant]["output"]
-                               for label, variant in variants.items()})
-        invalid = [label for label, variant in variants.items()
-                   if results[case, model, variant].get("failure")]
-        if invalid:
-            public["invalid"] = invalid
         private = dict(group=group, id=case, model=model, variants=variants,
                        manifest_sha256=digest(manifest))
-        yield public, private
+        yield public_group(results, private), private
+
+
+def public_group(results, key):
+    """Render the same anonymous answers for export and report verification."""
+    case, model = key["id"], key["model"]
+    rows = {label: results[case, model, variant] for label, variant in key["variants"].items()}
+    public = dict(group=key["group"], prompt=results[case, model, "candidate"]["prompt"],
+                  outputs={label: row["output"] for label, row in rows.items()})
+    invalid = [label for label, row in rows.items() if row.get("failure")]
+    if invalid:
+        public["invalid"] = invalid
+    return public
 
 
 def main():

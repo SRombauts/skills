@@ -219,6 +219,34 @@ print(json.dumps(dict(output='OK', input_tokens=8, output_tokens=1, model_calls=
         self.assertEqual(len(self.server.calls), 7)
         self.assertEqual(len(self.grades.read_text().splitlines()), 2)
 
+    def test_report_verifies_judged_answers(self):
+        self.cli(*self.base, *self.paid, "--cases", "en-1")
+        self.cli("blind", self.folder, self.review)
+        groups = self.review / "groups.jsonl"
+        altered = list(map(json.loads, groups.read_text().splitlines()))
+        altered[0]["outputs"]["A"] = "Unrelated answer"
+        other = self.review / "other.jsonl"
+        other.write_text("".join(json.dumps(g) + "\n" for g in altered))
+        args = ["--config", self.config, "--model", "judge", "--limit", "2", "--execute"]
+        report = ["report", self.folder, self.review]
+        stale = self.review / "stale.jsonl"
+        self.cli("judge", other, stale, *args)
+        self.cli(*report, stale, fail=True)
+
+        self.cli("judge", groups, self.grades, *args)
+        self.cli(*report, self.grades)
+        grades = list(map(json.loads, self.grades.read_text().splitlines()))
+        original = self.grades.read_text()
+        grades[0]["manifest_sha256"] = "0" * 64
+        self.grades.write_text("".join(json.dumps(g) + "\n" for g in grades))
+        self.cli(*report, self.grades, fail=True)
+        self.grades.write_text(original)
+        self.grades.with_name(self.grades.name + ".manifest.json").unlink()
+        self.cli(*report, self.grades, fail=True)
+        manual = [dict(group=g["group"], ranks=g["ranks"]) for g in grades]
+        self.grades.write_text("".join(json.dumps(g) + "\n" for g in manual))
+        self.cli(*report, self.grades)
+
     def test_judge_resume(self):
         self.cli(*self.base, *self.paid, "--cases", "en-1", "fr-1")
         self.cli("blind", self.folder, self.review)

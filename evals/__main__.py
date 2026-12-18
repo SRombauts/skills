@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests/anti-slop/be
 from blind import groups
 from manifest import SUITES, create_manifest, digest, validate_config
 from run import evaluate, requests, run, validated_results
-from score import load_lines, summarize
+from score import load_lines, score_grades
 
 SMOKE = ["en-1", "fr-4", "en-15", "fr-19", "en-24"]
 PR = SMOKE + ["fr-1", "en-4", "fr-8", "en-8", "fr-12", "en-12", "fr-15",
@@ -144,7 +144,7 @@ def inspect(args):
                 for pair in pairs:
                     print(json.dumps(pair[i], ensure_ascii=False), file=out)
         return
-    report = summarize(rows, manifest, load_lines(args.review / "key.jsonl"), load_lines(args.grades))
+    report = score_grades(rows, manifest, load_lines(args.review / "key.jsonl"), args.grades)
     if args.json:
         print(json.dumps(report, ensure_ascii=False, indent=2))
         return

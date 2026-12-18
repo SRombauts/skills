@@ -5,12 +5,19 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from statistics import median
 
-from blind import LABELS
+from blind import LABELS, public_group
 from manifest import VARIANTS, digest
 from run import requests, validated_results
 
 
-def summarize(rows, manifest, keys, grades):
+def score_grades(rows, manifest, keys, path):
+    grades = load_lines(path)
+    source = path.with_name(path.name + ".manifest.json")
+    judge = json.loads(source.read_text(encoding="utf-8")) if source.exists() else None
+    return summarize(rows, manifest, keys, grades, judge)
+
+
+def summarize(rows, manifest, keys, grades, judge=None):
     choices = manifest["config"].get("experiment", {}).get("variants", VARIANTS)
     labels_used = LABELS[:len(choices)]
     jobs = list(requests(manifest["suite"], manifest["config"]))
@@ -32,10 +39,21 @@ def summarize(rows, manifest, keys, grades):
     if remaining:
         raise ValueError("Incomplete grading key")
 
+    if judge is not None:
+        expected = [public_group(results, key) for key in by_group.values()]
+        if judge["schema"] != 1 or judge["groups_sha256"] != digest(expected):
+            raise ValueError("Judge inputs differ from the run and grading key")
+        judge_sha = digest(judge)
+
     observations = defaultdict(list)
     comparisons = defaultdict(Counter)
     regressions = []
     for grade in grades:
+        if judge is None:
+            if {"judge", "usage", "manifest_sha256"}.intersection(grade):
+                raise ValueError("Automated grades require the matching judge manifest")
+        elif grade.get("manifest_sha256") != judge_sha or grade.get("judge") != judge["model"]["id"]:
+            raise ValueError("Grade does not match the judge manifest")
         group = grade["group"]
         key = by_group.pop(group, None)
         ranks = grade["ranks"]
@@ -128,8 +146,8 @@ def main():
     parser.add_argument("grades", type=Path)
     args = parser.parse_args()
     manifest = json.loads((args.run_directory / "manifest.json").read_text(encoding="utf-8"))
-    report = summarize(load_lines(args.run_directory / "results.jsonl"), manifest,
-                       load_lines(args.key), load_lines(args.grades))
+    report = score_grades(load_lines(args.run_directory / "results.jsonl"), manifest,
+                          load_lines(args.key), args.grades)
     print(json.dumps(report, indent=2, ensure_ascii=False))
 
 

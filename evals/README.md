@@ -147,7 +147,9 @@ python3 -m evals blind /tmp/compare /tmp/review
 ```
 
 Give a human or an independent agent only `groups.jsonl` and the
-[rubric](judge.py). Keep the key and unblinded checks private. Record one
+[rubric](judge.py). Keep the key and unblinded checks private.
+
+For manual grading, use a separate file without a judge manifest. Record one
 JSON line per group with its original group ID and one rank per letter, e.g.
 `{"group":"copy-id","ranks":{"A":1,"B":null}}`. Rank 1 is best, ties are allowed,
 and null rejects invalid answers. Always assign null to letters in an optional
@@ -162,17 +164,21 @@ python3 -m evals report /tmp/compare /tmp/review /tmp/grades.jsonl
 
 Each judge response must include positive integer input and output token counts.
 Invalid usage stops grading before that grade is saved. After fixing the cause,
-rerun the same judge command with `--resume`. Keep
-`grades.jsonl.manifest.json` alongside the grades; it binds the model settings,
-rubric and anonymous groups. Resume validates and skips saved grades, and
-`--limit` still covers the total planned requests. An unrecorded request may
-be billed again.
+rerun the same judge command with `--resume`. Resume validates and skips saved
+grades. The request limit still covers the full set of groups. An unrecorded
+request may be billed again.
 
-Review automated grades before relying on them. Check splits and ties by hand,
-especially for French and factual changes. If a judge accepts damaged literals,
-the report rejects that grade. Inspect the group and correct the grade before
-rerunning the report. Use `--json` for machine-readable results and negative
-control outputs. Judge usage is recorded separately in automated grades.
+Keep `grades.jsonl.manifest.json` alongside the automated grades for both resume
+and reporting. It records the judge settings and hashes of the rubric and groups.
+Preserve the original group and key order. The report reconstructs the prompts,
+labeled answers and incomplete flags from the run and key, checks them against
+the judge manifest, and verifies each grade against that manifest. Manual grades
+rely on the reviewer matching the group IDs.
+
+Check automated rankings by hand, especially for French and factual changes.
+The report rejects grades that accept damaged literals. You can correct ranks
+without changing the judge metadata. Use `--json` for machine-readable results
+and negative control outputs. Judge usage is recorded separately in the grades.
 
 Compare wins, ties and losses only among valid pairs. Inspect invalid counts,
 clean edits and individual regressions alongside cost for each model and language.
