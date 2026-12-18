@@ -31,7 +31,7 @@ Follow the project glossary when available. When in doubt, keep the original wor
   UI labels, setting names, version strings, units, placeholders, frontmatter and
   functional markup verbatim.
 - Follow the destination format and house style. Match the author's register, vocabulary
-  and deliberate humor. Leave clean prose unchanged. Keep useful structure. Never force informality.
+  and deliberate humor. Keep useful structure. Never force informality.
 
 ## Edit by meaning
 
@@ -54,7 +54,8 @@ passives, lists and headings. Do not vary precise terms merely to avoid repetiti
 ## Deliver
 
 - Draft: use supplied or verified facts. Apply these rules while composing.
-- Rewrite: read the whole source. Make minimal edits. Preserve unresolved factual claims
+- Rewrite: read the whole source. If no concrete issue needs fixing, return the source
+  verbatim, including formatting. Otherwise make minimal edits. Preserve unresolved factual claims
   and flag missing evidence separately to the user, outside the deliverable.
 - Audit: report only material issues with short quotes and suggested fixes. Do not edit
   or infer authorship from style. If clean, say so.
