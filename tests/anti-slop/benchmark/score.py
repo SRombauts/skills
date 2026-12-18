@@ -10,6 +10,11 @@ from manifest import VARIANTS, digest
 from run import requests, validated_results
 
 
+def aggregate(rows, key, fn=sum):
+    values = [row[key] for row in rows]
+    return None if any(v is None for v in values) else fn(values)
+
+
 def score_grades(rows, manifest, keys, path):
     grades = load_lines(path)
     source = path.with_name(path.name + ".manifest.json")
@@ -103,13 +108,11 @@ def summarize(rows, manifest, keys, grades, judge=None):
                                                   sum(not row["activation_ok"] for row in rows)),
                              routing_failures=(None if rows[0].get("direct") else
                                                sum(not row["routing_ok"] for row in rows)),
-                             input_tokens=sum(row["input_tokens"] for row in rows),
-                             output_tokens=sum(row["output_tokens"] for row in rows),
-                             model_calls=sum(row["model_calls"] for row in rows),
-                             reasoning_tokens=(sum(row["reasoning_tokens"] for row in rows)
-                                               if all(row["reasoning_tokens"] is not None
-                                                      for row in rows) else None),
-                             median_seconds=median(row["seconds"] for row in rows)))
+                             input_tokens=aggregate(rows, "input_tokens"),
+                             output_tokens=aggregate(rows, "output_tokens"),
+                             model_calls=aggregate(rows, "model_calls"),
+                             reasoning_tokens=aggregate(rows, "reasoning_tokens"),
+                             median_seconds=aggregate(rows, "seconds", median)))
     outcomes = ("win", "tie", "loss", "candidate_invalid", "other_invalid", "both_invalid")
     return dict(manifest_sha256=fingerprint, suite=manifest["suite"], variants=variants,
                 regressions=regressions,

@@ -68,7 +68,7 @@ def requests(suite="rewrite", config=None):
     if not exp:
         models = MODELS  # Preserve original manifest order even for reversed config keys.
     jobs = list(matrix(suite, models, exp.get("variants", VARIANTS)))
-    if exp.get("mode") == "direct":
+    if exp.get("mode") in ("direct", "batch"):
         jobs = [(j, c) for j, c in jobs if j["category"] != "negative"]
     if selected:
         jobs = [(j, c) for j, c in jobs if j["id"] in selected]
@@ -79,8 +79,10 @@ def requests(suite="rewrite", config=None):
         for job, case in jobs:
             if exp.get("repeat", 1) > 1:
                 job = dict(job, id=f"{job['id']}#{trial}")
-            if exp.get("mode") == "direct":
+            if exp.get("mode") in ("direct", "batch"):
                 job = dict(job, direct=True)
+            if exp.get("mode") == "batch":
+                job = dict(job, batch=True)
             yield job, case
 
 
@@ -114,10 +116,13 @@ def evaluate(request, case, result):
         raise ValueError("Missing output")
     for key in ("input_tokens", "output_tokens", "model_calls"):
         minimum = 0 if failure and key == "output_tokens" else 1
-        if type(result[key]) is not int or result[key] < minimum:
+        if request.get("batch"):
+            if key not in result or result[key] is not None:
+                raise ValueError(f"Unmeasured batch metric: {key}")
+        elif type(result[key]) is not int or result[key] < minimum:
             raise ValueError(key)
     reasoning = result.get("reasoning_tokens")
-    if reasoning is not None and (type(reasoning) is not int
+    if reasoning is not None and (request.get("batch") or type(reasoning) is not int
                                   or not 0 <= reasoning <= result["output_tokens"]):
         raise ValueError("reasoning_tokens")
     if request.get("direct"):
@@ -174,9 +179,9 @@ def validated_results(rows, manifest, jobs, *, partial=False):
             raise ValueError(f"Unknown, duplicate or stale result: {key}")
         checked = evaluate(*job, row)
         elapsed = row["seconds"]
-        if (any(row.get(k) != v for k, v in checked.items())
-                or type(elapsed) not in (int, float)
-                or not math.isfinite(elapsed) or elapsed < 0):
+        elapsed_ok = (elapsed is None if job[0].get("batch") else
+                      type(elapsed) in (int, float) and math.isfinite(elapsed) and elapsed >= 0)
+        if any(row.get(k) != v for k, v in checked.items()) or not elapsed_ok:
             raise ValueError(f"Inconsistent result: {key}")
         results[key] = row
     if pending and not partial:

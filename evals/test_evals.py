@@ -89,6 +89,100 @@ class EvalTests(unittest.TestCase):
         self.assertFalse(self.folder.exists())
         self.assertFalse(self.server.calls)
 
+    def test_batch_export_collect_and_report(self):
+        self.cli("export", "--config", self.config, "--models", "a", "b",
+                 "--variants", "none", "candidate", "--cases", "en-19", "fr-1",
+                 "--repeat", "2", "--directory", self.folder)
+        batches = json.loads((self.folder / "batches.json").read_text())
+        self.assertEqual(len(batches), 8)
+        orders = {}
+        for key in batches:
+            directory = self.folder / key["batch_id"]
+            packet = json.loads((directory / "tasks.json").read_text())
+            self.assertEqual(set(packet), {"batch_id", "instructions", "tasks"})
+            self.assertEqual(bool(packet["instructions"]), key["variant"] == "candidate")
+            ids = [t["id"] for t in packet["tasks"]]
+            self.assertEqual(orders.setdefault((key["model"], key["trial"]), ids), ids)
+            self.assertTrue(all(set(t) == {"id", "prompt"} for t in packet["tasks"]))
+            answers = {t["id"]: t["prompt"].split("Text to edit:\n")[-1]
+                       for t in packet["tasks"]}
+            (directory / "answers.json").write_text(json.dumps(dict(batch_id=key["batch_id"],
+                                                                      answers=answers)))
+        self.cli("collect", self.folder)
+        self.assertFalse(self.server.calls)
+        rows = [json.loads(line) for line in (self.folder / "results.jsonl").read_text().splitlines()]
+        self.assertEqual(len(rows), 16)
+        metrics = ("input_tokens", "output_tokens", "model_calls", "reasoning_tokens",
+                   "seconds", "activation_ok", "routing_ok")
+        self.assertTrue(all(r[k] is None for r in rows for k in metrics))
+        self.assertIn("16 answers, usage not measured.", self.cli("check", self.folder))
+        self.cli("collect", self.folder, fail=True)
+        self.cli("blind", self.folder, self.review)
+        groups = [json.loads(line) for line in (self.review / "groups.jsonl").read_text().splitlines()]
+        self.grades.write_text("".join(json.dumps(dict(group=g["group"],
+                                                       ranks=dict.fromkeys(g["outputs"], 1))) + "\n"
+                                       for g in groups))
+        report = ["report", self.folder, self.review, self.grades]
+        data = json.loads("\n".join(self.cli(*report, "--json")))
+        self.assertEqual(sum(r["tie"] for r in data["comparisons"]), 8)
+        for variant in data["variants"]:
+            for k in ("input_tokens", "output_tokens", "model_calls", "reasoning_tokens",
+                      "median_seconds", "activation_failures", "routing_failures"):
+                self.assertIsNone(variant[k])
+        self.assertIn("n/a/n/a", "\n".join(self.cli(*report)))
+
+    def test_batch_size_and_scenarios(self):
+        args = ["export", "--config", self.config, "--models", "a", "--suite", "scenarios",
+                "--variants", "none", "candidate", "--directory", self.folder]
+        self.cli(*args, "--batch-size", "0", fail=True)
+        self.assertFalse(self.folder.exists())
+        self.cli(*args, "--batch-size", "1")
+        keys = json.loads((self.folder / "batches.json").read_text())
+        self.assertEqual(len(keys), 12)  # Negative activation cases are excluded.
+        tasks = {}
+        for key in keys:
+            packet = json.loads((self.folder / key["batch_id"] / "tasks.json").read_text())
+            self.assertEqual(len(packet["tasks"]), 1)
+            task = packet["tasks"][0]
+            self.assertFalse(task["id"].startswith("negative-"))
+            self.assertEqual(tasks.setdefault(key["part"], task), task)
+        self.assertFalse(self.server.calls)
+
+    def test_batch_rejects_altered_tasks_and_invalid_answer_files(self):
+        self.cli("export", "--config", self.config, "--models", "a",
+                 "--variants", "none", "candidate", "--cases", "en-1", "--directory", self.folder)
+        batches = json.loads((self.folder / "batches.json").read_text())
+        directories = [self.folder / k["batch_id"] for k in batches]
+        p = directories[0] / "tasks.json"
+        original = p.read_text()
+        packet = json.loads(original)
+        self.cli("collect", self.folder, fail=True)
+        for directory in directories:
+            task = json.loads((directory / "tasks.json").read_text())
+            (directory / "answers.json").write_text(json.dumps(dict(
+                batch_id=task["batch_id"], answers={"en-1": "The queue is empty."})))
+        p.write_text(json.dumps(dict(packet, instructions="changed")))
+        self.cli("collect", self.folder, fail=True)
+        p.write_text(original)
+        answer_path = directories[0] / "answers.json"
+        result = json.loads(answer_path.read_text())
+        for wrong in [dict(result, batch_id="stale"), dict(result, answers={}),
+                      dict(result, answers={"en-1": 123}), dict(result, answers={"en-1": "ok", "extra": "x"})]:
+            answer_path.write_text(json.dumps(wrong))
+            self.cli("collect", self.folder, fail=True)
+        answer_path.write_text('{"batch_id": "' + result["batch_id"] +
+                               '", "answers": {"en-1": "one", "en-1": "two"}}')
+        self.cli("collect", self.folder, fail=True)
+        self.assertFalse((self.folder / "results.jsonl").exists())
+        answer_path.write_text(json.dumps(dict(result, answers={"en-1": ""})))
+        self.cli("collect", self.folder)
+        self.assertIn("incomplete: empty answer", "\n".join(self.cli("check", self.folder)))
+        rows = [json.loads(line) for line in (self.folder / "results.jsonl").read_text().splitlines()]
+        rows[0]["input_tokens"] = 1  # Batch usage must remain unmeasured.
+        (self.folder / "results.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+        self.cli("check", self.folder, fail=True)
+        self.assertFalse(self.server.calls)
+
     def test_direct_resume_blind_judge_report(self):
         args = [*self.base, *self.paid, "--cases", "fr-19", "en-24", "--repeat", "2",
                 "--variants", "none", "baseline", "candidate"]

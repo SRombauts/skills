@@ -9,7 +9,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import provider
+from . import batch, provider
 from .judge import judge
 from .jsonl import ensure_separator
 
@@ -48,6 +48,8 @@ def plan(args):
         variants=args.variants or (["none", "baseline", "candidate"] if full
                                    else ["baseline", "candidate"]),
         repeat=args.repeat if args.repeat is not None else {"smoke": 1, "pr": 2, "full": 3}[args.profile])
+    if args.mode == "batch" and args.batch_size is not None:
+        config["experiment"]["batch_size"] = args.batch_size
     validate_config(config)
     jobs = list(requests(args.suite, config))
     return config, jobs
@@ -133,8 +135,11 @@ def inspect(args):
                 issues.append("clean_changed")
             if issues:
                 print("|{model}|{id}|{variant}|".format(**row) + ", ".join(issues) + "|")
-        print(f"\n{len(rows)} requests, {sum(r['input_tokens'] for r in rows)} input tokens, "
-              f"{sum(r['output_tokens'] for r in rows)} output tokens.")
+        if manifest["config"].get("experiment", {}).get("mode") == "batch":
+            print(f"\n{len(rows)} answers, usage not measured.")
+        else:
+            print(f"\n{len(rows)} requests, {sum(r['input_tokens'] for r in rows)} input tokens, "
+                  f"{sum(r['output_tokens'] for r in rows)} output tokens.")
         return
     if args.action == "blind":
         pairs = list(groups(rows, manifest, random.SystemRandom()))
@@ -160,20 +165,17 @@ def inspect(args):
     for row in report["variants"]:
         print(("|{model}|{language}|{variant}|{cases}|{invalid}|{incomplete}|{literal_failures}|"
                "{clean_changed}/{clean_controls}|{activation_failures}|{routing_failures}|"
-               "{input_tokens}/{output_tokens}|{model_calls}|{median_seconds:.2f}|")
-              .format(**{k: "n/a" if v is None else v for k, v in row.items()}))
+               "{input_tokens}/{output_tokens}|{model_calls}|{median_seconds}|")
+              .format(**{k: ("n/a" if v is None else f"{v:.2f}" if k == "median_seconds" else v)
+                          for k, v in row.items()}))
     for row in report["regressions"]:
         print("\n- {model} {id} vs {other} ({outcome})".format(**row))
     for row in report["negative_checks"]:
         print("\n- {model} {id} activation_ok={activation_ok}, routing_ok={routing_ok}".format(**row))
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    sub = parser.add_subparsers(dest="action", required=True)
-    p = sub.add_parser("run")
+def plan_options(p):
     p.add_argument("--config", type=Path, required=True)
-    p.add_argument("--mode", choices=["agent", "direct"], default="direct")
     p.add_argument("--models", nargs="+")
     p.add_argument("--profile", choices=["smoke", "pr", "full"], default="smoke")
     p.add_argument("--suite", choices=SUITES, default="rewrite")
@@ -182,11 +184,25 @@ def main():
     p.add_argument("--variants", nargs="+", choices=["none", "baseline", "candidate"])
     p.add_argument("--candidate", default="HEAD")
     p.add_argument("--baseline", help="Git ref instead of the frozen baseline")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="action", required=True)
+    p = sub.add_parser("run")
+    plan_options(p)
+    p.add_argument("--mode", choices=["agent", "direct"], default="direct")
     p.add_argument("--directory", type=Path)
     p.add_argument("--limit", type=int)
     p.add_argument("--execute", action="store_true")
     p.add_argument("--resume", action="store_true")
     p.add_argument("adapter", nargs=argparse.REMAINDER)
+    p = sub.add_parser("export", help="Prepare writing batches for manual model sessions")
+    plan_options(p)
+    p.set_defaults(mode="batch")
+    p.add_argument("--batch-size", type=int, help="Maximum tasks per manual session")
+    p.add_argument("--directory", type=Path, required=True)
+    sub.add_parser("collect", help="Collect completed writing batches").add_argument("directory", type=Path)
     sub.add_parser("check").add_argument("directory", type=Path)
     for name in ("blind", "report"):
         p = sub.add_parser(name)
@@ -206,6 +222,11 @@ def main():
     args = parser.parse_args()
     if args.action == "run":
         execute(args)
+    elif args.action == "export":
+        config, jobs = plan(args)
+        batch.export(args.directory, create_manifest(config, jobs, args.suite), jobs)
+    elif args.action == "collect":
+        batch.collect(args.directory)
     elif args.action == "judge":
         judge(args)
     else:

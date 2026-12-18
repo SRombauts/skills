@@ -137,6 +137,76 @@ expected answers, repository instructions and prior sessions out of reach.
 Report observed loads and total usage across all calls. A host without traces
 cannot reliably measure activation. The adapter owns isolation and model selection.
 
+## Use manual model sessions
+
+Use batch export when you can access a model through a chat interface or a host
+without a compatible API or evaluation adapter. Export and collection make no
+model calls. Create a local JSON config with the actual host, model IDs and
+settings, for example:
+
+```json
+{
+  "agent": "Your chat or agent host and version",
+  "models": {
+    "small": {"id": "deployed-model-id", "settings": {"reasoning_effort": "low"}}
+  }
+}
+```
+
+Compare the current skill against no skill on five smoke cases, twice:
+
+```sh
+python3 -m evals export --config /tmp/manual-models.json --models small \
+  --variants none candidate --repeat 2 --directory /tmp/manual-run
+```
+
+The export uses the same suite, cases, revisions and variants as `run`.
+It produces four batches and expects 20 answers in this example. The private
+`batches.json` maps each opaque directory ID to model, variant and trial.
+Use `--batch-size 1` for one task per fresh session or a larger limit for
+shorter batches. By default, each model, variant and trial has one batch.
+Each directory contains a `tasks.json` packet with only the batch ID, writing
+instructions and prompts. No skill is represented by empty instructions.
+Both language references are included with the skill, as in direct mode.
+
+Use a fresh session per batch with the specified model and settings. Give it
+only its packet, using the same wrapper for every variant:
+
+> Apply the instructions (if empty, use only each prompt) to each task separately.
+> Return only the requested prose per case. Provide a JSON object with the
+> original batch ID and answers mapping each task ID to its exact answer.
+
+Save the response as `answers.json` beside its `tasks.json`. Example shape:
+
+```json
+{"batch_id":"copy-exact-batch-id","answers":{"en-1#1":"The queue is empty."}}
+```
+
+Include every task ID exactly once, with a string answer (an empty string counts
+as invalid). Do not expose the index, other variants, expected answers or results
+to the writing model. The same model and trial use matching randomized task order.
+When all packets have answers, collect and review:
+
+```sh
+python3 -m evals collect /tmp/manual-run
+python3 -m evals check /tmp/manual-run
+python3 -m evals blind /tmp/manual-run /tmp/manual-review
+```
+
+Collection verifies the manifests, packets and complete answer sets before
+writing results. Preserve the Git revisions and all batch files. Resume manual
+generation by filling only unfinished packets. Collection does not overwrite
+existing results. Continue with the usual manual or automated grading and report.
+
+Manual batches measure writing under the chosen host's instructions; the host
+and model settings are recorded as declared, without independent verification.
+Tasks within one session are correlated and may influence later answers. For
+independent requests use direct mode or a fresh manual session per task. Use
+agent mode for skill discovery and
+routing. Batch mode excludes negative activation controls and records token
+usage, call count, latency and activation metrics as unavailable (`null` in JSON,
+`n/a` in Markdown).
+
 ## Review and compare
 
 `check` lists damaged literals, edits to clean controls and failed trace checks.
