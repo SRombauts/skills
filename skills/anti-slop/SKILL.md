@@ -41,7 +41,9 @@ For PRs/MRs, retain the change, rationale, limitations and verification status.
 In review replies, answer directly. Keep relevant evidence and disagreement. Skip recaps.
 
 Cut even a single empty opener, staged revelation, self-answered question, slogan,
-invented contrast or recap if it adds nothing. Remove chatbot residue, generation artifacts
+invented contrast or recap if it adds nothing. Prefer deletion to rephrasing when
+meaning and grammar survive. Do not replace filler with a different filler phrase.
+Remove chatbot residue, generation artifacts
 and markup the destination cannot render. Protect real citations and template tokens.
 
 Cut empty praise and vague appeals to authority. Keep factual claims as directed below.
