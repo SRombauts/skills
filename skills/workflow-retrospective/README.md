@@ -129,9 +129,10 @@ public version control.
 
 ## Evaluation
 
-Use synthetic scenario fixtures to check grounding, diagnosis, intervention
-selection, follow-up, privacy and restraint. Begin with manual reviews using
-the intended models.
+Use the synthetic scenario fixtures under
+[`tests/workflow-retrospective/`](../../tests/workflow-retrospective/) to check
+grounding, diagnosis, intervention selection, follow-up, privacy and restraint.
+Begin with manual reviews using the intended models.
 Measure the quality and cost of outputs before adding collection scripts,
 persistent state or deeper research.
 
